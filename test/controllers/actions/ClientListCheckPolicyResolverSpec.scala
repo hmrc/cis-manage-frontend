@@ -113,6 +113,17 @@ class ClientListCheckPolicyResolverSpec extends SpecBase {
       ) mustBe false
     }
 
+    "must not run central hasClient for the client reference update confirmation page" in {
+      val confirmationRequest = request(
+        "GET",
+        "controllers.clientdetails.ClientRefUpdateConfirmationController",
+        "onPageLoad"
+      )
+
+      resolver.resolve(confirmationRequest) mustBe GroupA
+      resolver.shouldRunCentralHasClient(confirmationRequest) mustBe false
+    }
+
     "must run central hasClient for a normal route" in {
       resolver.shouldRunCentralHasClient(
         request(
