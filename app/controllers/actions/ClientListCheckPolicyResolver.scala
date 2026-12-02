@@ -55,6 +55,9 @@ class ClientListCheckPolicyResolver @Inject() extends Logging {
       // live scheme authorisation check intentionally skipped after the client has been removed
       "controllers.clientdetails.ClientRemovedController" -> "onPageLoad",
 
+      // confirmation page contains no client-specific information
+      "controllers.clientdetails.ClientRefUpdateConfirmationController" -> "onPageLoad",
+
       // route-specific SchemeAuthorisationGuard via forInstanceId(instanceId), avoiding duplicate live hasClient checks
       "controllers.ReturnsLandingController"                           -> "onPageLoad",
       "controllers.SubcontractorsLandingPageController"                -> "onPageLoad",
