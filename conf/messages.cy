@@ -104,7 +104,7 @@ unauthorised.guidance.agent.p2.suffix    =  os ydych yn asiant
 
 unauthorised.org.title                   =  Mae’n ddrwg gennym, ond does dim modd i chi ddefnyddio’r gwasanaeth hwn
 unauthorised.org.heading                 =  Mae’n ddrwg gennym, ond does dim modd i chi ddefnyddio’r gwasanaeth hwn
-unauthorised.org.guidance.p2.prefix      =  Mae’n rhaid i chi gofrestru’r cyfrif hwn gyda
+unauthorised.org.guidance.p2.prefix      =  Mae’n rhaid i chi gofrestru’r cyfrif hwn gyda’r
 unauthorised.org.guidance.p2.link        =  Cynllun y Diwydiant Adeiladu
 unauthorised.org.guidance.p2.suffix      =  cyn y gallwch ddefnyddio’r gwasanaeth hwn.
 unauthorised.org.standard.title          =  Mae’n ddrwg gennym, ond does dim modd i chi ddefnyddio’r gwasanaeth hwn
@@ -184,9 +184,9 @@ returnsLanding.fileMonthlyReturn.h3.link                          =  Cyflwyno da
 returnsLanding.fileMonthlyReturn.p1                               =  Cyflwyno datganiad CIS ar gyfer unrhyw is-gontractwyr a dalwyd yn ystod cyfnod y datganiad.
 
 returnsLanding.fileNilReturn.h3.link                              =  Cyflwyno datganiad ‘dim’ a cheisiadau anactifedd
-returnsLanding.fileNilReturn.p1                                   =  Cyflwyno datganiad ’dim’ pan na chafodd unrhyw daliadau eu gwneud i is-gontractwyr mewn cyfnod y datganiad.
+returnsLanding.fileNilReturn.p1                                   =  Cyflwyno datganiad ‘dim’ pan na chafodd unrhyw daliadau eu gwneud i is-gontractwyr yn ystod cyfnod y datganiad.
 
-returnsLanding.viewSubmittedReturns.h3.link                       =  Gweld datganiad a gyflwynwyd
+returnsLanding.viewSubmittedReturns.h3.link                       =  Gweld datganiadau a gyflwynwyd
 returnsLanding.viewSubmittedReturns.p1                            =  Gweld datganiadau misol neu ddatganiadau ‘dim’ a gyflwynwyd.
 
 returnsLanding.incompleteReturns.h3.link                          =  Datganiadau anghyflawn ac aflwyddiannus
@@ -207,7 +207,7 @@ agent.agentLostAccess.bullet.title                     =  Gofynnwch i’ch cleie
 agent.agentLostAccess.bullet.item.1.prefix             =  eich awdurdodi trwy ei
 agent.agentLostAccess.bullet.item.1.link               =  gyfrif ar-lein CThEF
 agent.agentLostAccess.bullet.item.2.prefix             =  lawrlwytho a chwblhau
-agent.agentLostAccess.bullet.item.2.link               =  ffurflen 648
+agent.agentLostAccess.bullet.item.2.link               =  ffurflen 64—8
 agent.agentLostAccess.bullet.item.2.suffix             =  eich awdurdodi drwy'r post
 agent.agentLostAccess.p2                               =  Gall gymryd hyd at 5 diwrnod gwaith i awdurdodiadau newydd ymddangos yn eich cyfrif.
 agent.agentLostAccess.return.link                      =  Dychwelyd i’r rhestr o gleientiaid
@@ -257,9 +257,9 @@ agent.clientListSearch.details.1.summary               =  Lawrlwytho rhestr eich
 agent.clientListSearch.details.1.p1                    =  Gallwch lawrlwytho rhestr o’ch holl gleientiaid fel ffeil CSV. Gall hyn gymryd cryn amser os oes gennych lawer o gleientiaid.
 agent.clientListSearch.details.1.link                  =  Lawrlwytho rhestr gleientiaid (CSV)
 agent.clientListSearch.details.2.summary               =  Gwasanaeth cyflwyno yn unig
-agent.clientListSearch.details.2.p1                    =  Gallwch anfon datganiadau CIS misol ar ran cleient heb gwblhau awdurdodiad ar-lein neu ffurflen FBI-2.
+agent.clientListSearch.details.2.p1                    =  Gallwch anfon datganiadau CIS misol ar ran cleient heb gwblhau awdurdodiad ar-lein neu ffurflen  64—8.
 agent.clientListSearch.details.2.p2                    =  Mae’r gwasanaeth hwn ar gael wrth ddefnyddio meddalwedd fasnachol yn unig.
-agent.clientListSearch.details.2.link                  =  Dewch o hyd i feddalwedd fasnachol ar gyfer datganiadau CIS
+agent.clientListSearch.details.2.link                  =  Dewch o hyd i feddalwedd fasnachol ar gyfer datganiadau CIS (yn agor tab newydd)
 agent.clientListSearch.td.clientName.hidden            =  Dewiswch y cleient hwn
 agent.clientListSearch.searchBy.error.required         =  Nodwch enw'r Cleient, cyfeirnod y Cyflogwr neu gyfeirnod y Cleient o'r gwymplen
 agent.clientListSearch.searchFilter.error.required     =  Nodwch naill ai enw’r Cleient, cyfeirnod y Cyflogwr neu Gyfeirnod y cleient
@@ -271,15 +271,15 @@ agent.clientListSearch.searchFilter.cr.error.required  =  Nodwch gyfeirnod y cle
 agent.clientListSearch.searchFilter.cn.error.format    =  Nodwch enw'r cleient yn y fformat cywir, fel ABC Construction
 agent.clientListSearch.searchFilter.er.error.format    =  Nodwch gyfeirnod y cyflogwr yn y fformat cywir, fel 123/AB45678 (tri rhif, '/', ac yna saith cymeriad alffaniwmerig)
 agent.clientListSearch.searchFilter.cr.error.format    =  Nodwch gyfeirnod y cleient yn y fformat cywir, fel ABC-001
-agent.clientListSearch.searchFilter.cn.error.length    =  Nodwch enw’r cleient sy'n fyrrach na 56 o nodau
+agent.clientListSearch.searchFilter.cn.error.length    =  Nodwch enw’r cleient sy'n fyrrach na 56 o gymeriadau
 agent.clientListSearch.searchFilter.er.error.length    =  Nodwch gyfeirnod y cyflogwr gan ddefnyddio 14 o gymeriadau neu lai
 agent.clientListSearch.searchFilter.cr.error.length    =  Nodwch gyfeirnod y cleient sy'n fyrrach nag 20 o gymeriadau
 agent.clientListSearch.noResults                       =  Heb ddod o hyd i unrhyw ganlyniadau chwilio
 
 agent.noAuthorisedClients.title                        =  Nid oes gennych unrhyw gleientiaid awdurdodedig
 agent.noAuthorisedClients.heading                      =  Nid oes gennych unrhyw gleientiaid awdurdodedig
-agent.noAuthorisedClients.p1                           =  Nid oes gennych unrhyw gleientiaid sydd ag awdurdod i ddefnyddio’r gwasanaeth ar gyfer Cynllun y Diwydiant Adeiladu (CIS).
-agent.noAuthorisedClients.p2                           =  I gyflwyno datganiadau ar ran cleient, mae’n rhaid iddynt eich awdurdodi i weithredu ar eu rhan.
+agent.noAuthorisedClients.p1                           =  Nid oes gennych unrhyw gleientiaid sydd wedi’u hawdurdodi i ddefnyddio gwasanaeth Cynllun y Diwydiant Adeiladu (CIS)
+agent.noAuthorisedClients.p2                           =  I gyflwyno datganiadau ar ran cleient, mae’n rhaid iddynt eich awdurdodi i weithredu ar ei ran.
 agent.noAuthorisedClients.h2                           =  Yr hyn y mae angen i chi ei wneud
 agent.noAuthorisedClients.p3                           =  Gofynnwch i’ch cleient eich awdurdodi. Gall eich cleient wneud hyn drwy naill ai:
 agent.noAuthorisedClients.listItem1                    =  eich awdurdodi drwy ei
@@ -295,7 +295,7 @@ agent.failedToRetrieveClient.heading                   =  Ni allem adalw eich rh
 agent.failedToRetrieveClient.p1                        =  Gallai hyn fod oherwydd y rhesymau canlynol:
 agent.failedToRetrieveClient.listItem1                 =  mae problem dros dro gyda’r gwasanaeth
 agent.failedToRetrieveClient.listItem2                 =  mae’ch awdurdodiadau yn dal i gael eu prosesu
-agent.failedToRetrieveClient.listItem3                 =  nid oes gennych unrhyw gleientiaid sydd ag awdurdod i CIS
+agent.failedToRetrieveClient.listItem3                 =  nid oes gennych unrhyw gleientiaid awdurdodedig ar gyfer CIS
 agent.failedToRetrieveClient.p2                        =  Os yw’r broblem yn parhau cysylltwch â’r
 agent.failedToRetrieveClient.link                      =  Ddesg Gymorth gwasanaethau ar-lein CThEF.
 agent.failedToRetrieveClient.inset.h2                  =  Gwasanaeth cyflwyno yn unig
@@ -327,7 +327,7 @@ subcontractorsLandingPage.addSubcontractors.p1                          =  Creu 
 
 subcontractorsLandingPage.verifySubcontractors                          =  Dilysu’ch is-gontractwyr
 
-subcontractorsLandingPage.verifySubcontractors.p1                       =  Sicrhewch bod eich is-gontractwyr yn cael y triniaeth cywir o ran treth.
+subcontractorsLandingPage.verifySubcontractors.p1                       =  Sicrhewch bod eich is-gontractwyr yn cael y driniaeth cywir o ran treth.
 
 subcontractorsLandingPage.viewSubcontractors                            =  Gweld eich is-gontractwyr
 
@@ -345,7 +345,7 @@ subcontractorsLandingPage.manageConstructionIndustrySchemeAccount.link  =  Rheol
 
 subcontractorsLandingPage.aside.h2                                      =  Help ac arweiniad
 subcontractorsLandingPage.aside.link1                                   =  Cynllun y Diwydiant Adeiladu: Canllaw ar gyfer contractwyr ac is-gontractwyr
-subcontractorsLandingPage.aside.link2                                   =  Diweddariadau dros e-bost, fideos a gweminarau ynghylch Cynllun y Diwydiant Adeiladu
+subcontractorsLandingPage.aside.link2                                   =  Diweddariadau drwy e-bost, fideos a gweminarau ynghylch Cynllun y Diwydiant Adeiladu
 subcontractorsLandingPage.aside.link3                                   =  Rhagor o wybodaeth ynghylch rheoli eiddo ac adeiladu
 
 retrievingSubcontractors.title                                          =  Eich is-gontractwyr
@@ -441,7 +441,7 @@ history.submittedReturnsChooseTaxYear.taxYear                                   
 history.printSubmissionDetails.title                                            =  Datganiad misol ar gyfer cyfnod sy’n dod i ben {0}
 history.printSubmissionDetails.heading                                          =  Datganiad misol ar gyfer cyfnod sy’n dod i ben {0}
 history.printSubmissionDetails.submissionDetails.heading                        =  Manylion y cyflwyniad
-history.printSubmissionDetails.submissionDetails.p                              =  Cyflwynwyd ar {0} am {1}.
+history.printSubmissionDetails.submissionDetails.p                              =  Cyflwynwyd am {0} ar {1}.
 history.printSubmissionDetails.submissionDetails.referenceNumber                =  Cyfeirnod y dderbynneb
 history.printSubmissionDetails.submissionDetails.submissionType                 =  Math o gyflwyniad
 history.printSubmissionDetails.submissionDetails.submissionType.nil             =  Datganiad ‘dim’ misol
@@ -538,8 +538,8 @@ verify.verificationHistory.table.dateSubmitted               =  Dyddiad cyflwyno
 verify.verificationHistory.table.verificationRequest         =  Cais dilysu
 verify.verificationHistory.table.submissionReceipt           =  Derbynneb am gyflwyno
 verify.verificationHistory.backToManage                      =  Rheoli’ch is-gontractwyr
-verify.verificationHistory.hidden.verificationRequest        =  Cais dilysu gyfer {0}
-verify.verificationHistory.hidden.submissionReceipt          =  Derbynneb am gyflwyno gyfer {0}
+verify.verificationHistory.hidden.verificationRequest        =  cais dilysu ar gyfer {0}
+verify.verificationHistory.hidden.submissionReceipt          =  derbynneb am gyflwyno ar gyfer {0}
 verify.verificationHistory.taxYear.heading                   =  Blwyddyn dreth {0} i {1}
 verify.verificationHistory.noHistory                         =  Heb ddod o hyd i unrhyw geisiadau dilysu.
 
@@ -580,7 +580,7 @@ verify.noVerificationHistory.manageYourSubcontractors.link   =  Rheoli’ch is-g
 
 # Client Details
 subcontractors.deleteSubcontractorYesNo.heading                          =  Ydych chi’n siŵr eich bod chi am ddileu {0}?
-subcontractors.deleteSubcontractorYesNo.p                                =  Bydd yr is-gontractwr hwn hefyd yn cael ei dynnu oddi ar unrhyw ddatganiad misol nad ydych wedi’i chyflwyno hyd yma.
+subcontractors.deleteSubcontractorYesNo.p                                =  Bydd yr is-gontractwr hwn hefyd yn cael ei dynnu oddi ar unrhyw ddatganiad misol nad ydych wedi'i gyflwyno hyd yma.
 subcontractors.deleteSubcontractorYesNo.error.required                   =  Dewiswch ‘Iawn’ os ydych chi am ddileu’r is-gontractwr hwn
 
 subcontractors.cannotDeleteSubcontractor.heading                         =  Ni allwch ddileu {0}
@@ -609,7 +609,7 @@ subcontractors.subcontractorsList.filter.taxTreatment.standardRate       =  Cyfr
 subcontractors.subcontractorsList.filter.taxTreatment.unknown            =  Anhysbys
 subcontractors.subcontractorsList.hint                                   =  Chwilio yn ôl yr enw, UTR neu rif dilysu
 subcontractors.subcontractorsList.search.error.length                    =  Rhaid i dermau chwilio fod yn 35 o gymeriadau neu lai
-subcontractors.subcontractorsList.search.error.invalid                   =  Rhaid i dermau chwilio gynnwys y llythrennau a-z, rhifau, collnodau, symbolau ampersand, comas, cysylltnodau, atalnodau llawn, blaenslaesau a bylchau yn unig
+subcontractors.subcontractorsList.search.error.invalid                   =  Rhaid i dermau chwilio gynnwys y llythrennau a-z, rhifau, comas, a bylchau yn unig
 subcontractors.subcontractorsList.search.label                           =  Chwilio am is-gontractwr
 subcontractors.subcontractorsList.name                                   =  Enw
 subcontractors.subcontractorsList.utr                                    =  UTR
@@ -635,7 +635,7 @@ clientdetails.manageClientDetails.heading                                =  Many
 clientdetails.manageClientDetails.employerRef.key                        =  Cyfeirnod cyflogwr
 clientdetails.manageClientDetails.clientRef.key                          =  Cyfeirnod y cleient
 clientdetails.manageClientDetails.clientRef.key.hidden                   =  cyfeirnod y cleient
-clientdetails.manageClientDetails.clientRef.link                         =  Newid
+clientdetails.manageClientDetails.clientRef.link                         =  newid
 clientdetails.manageClientDetails.return.link                            =  Dychwelyd i ddangosfwrdd y cleient
 
 clientdetails.changeClientReference.title                                =  Beth yw cyfeirnod y cleient?
