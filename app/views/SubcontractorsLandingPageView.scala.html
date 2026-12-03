@@ -31,7 +31,7 @@
     ptaCard: PtaCard
 )
 
-@(cisAccountUrl: String)(implicit request: Request[_], messages: Messages)
+@(cisAccountUrl: String, instanceId: String)(implicit request: Request[_], messages: Messages)
 
 @sidebar = {
     @aside("contractorLanding.sidebar.title", nav(Seq(
@@ -84,7 +84,7 @@
         ),
         ptaCard(
             title = messages("subcontractorsLandingPage.verifySubcontractors"),
-            link = config.cisVerifySubcontractorUrl,
+            link = config.cisVerifySubcontractorUrlFor(instanceId),
             content = Html(messages("subcontractorsLandingPage.verifySubcontractors.p1")),
             id = Some("verify-subcontractors")
         )

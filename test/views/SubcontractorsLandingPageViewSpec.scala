@@ -31,7 +31,8 @@ class SubcontractorsLandingPageViewSpec extends SpecBase {
 
     "must render the correct title, heading, paragraphs and links" in new Setup {
       val cisAccountUrl               = "/manage-example"
-      val html: HtmlFormat.Appendable = view(cisAccountUrl)
+      val instanceId                  = "CIS-123"
+      val html: HtmlFormat.Appendable = view(cisAccountUrl, instanceId)
       val doc: Document               = Jsoup.parse(html.body)
 
       doc.title                                 must include(messages("subcontractorsLandingPage.title"))
