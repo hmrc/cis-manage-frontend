@@ -40,7 +40,7 @@ class SubcontractorsLandingPageControllerSpec extends UnitSpec {
     .thenReturn(cisAccountUrl)
 
   when(
-    stubView.apply(eqTo(cisAccountUrl))(
+    stubView.apply(eqTo(cisAccountUrl), eqTo(cisId))(
       any[Request[_]],
       any[Messages]
     )

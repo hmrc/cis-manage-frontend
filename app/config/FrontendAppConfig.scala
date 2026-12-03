@@ -122,13 +122,15 @@ class FrontendAppConfig @Inject() (configuration: Configuration) {
     s"$cisContractorFrontendBaseUrl${configuration.get[String]("urls.finalValidationFileMonthlyReturn")}"
 
   def fileStandardReturnUrl(instanceId: String): String =
-    fileStandardReturnUrl
+    if multiTabEnabled then s"$fileStandardReturnUrl/$instanceId"
+    else fileStandardReturnUrl
 
   def fileNilReturnUrl: String =
     s"$cisContractorFrontendBaseUrl${configuration.get[String]("urls.finalValidationFileNilReturn")}"
 
   def fileNilReturnUrl(instanceId: String): String =
-    fileNilReturnUrl
+    if multiTabEnabled then s"$fileNilReturnUrl/$instanceId"
+    else fileNilReturnUrl
 
   def continueReturnJourneyUrl(instanceId: String, taxYear: String, taxMonth: String): String =
     s"$cisFrontendBaseUrl$continueReturnJourneyPath" +
@@ -193,4 +195,8 @@ class FrontendAppConfig @Inject() (configuration: Configuration) {
   def contractorDetailsManagementUrlFor(targetKey: String): String =
     if (contractorDetailsTargetKeys.contains(targetKey)) s"$contractorDetailsManagementUrl?target=$targetKey"
     else contractorDetailsManagementUrl
+
+  def cisVerifySubcontractorUrlFor(instanceId: String): String =
+    if (multiTabEnabled) s"$cisVerifySubcontractorUrl/$instanceId"
+    else cisVerifySubcontractorUrl
 }

@@ -46,6 +46,6 @@ class SubcontractorsLandingPageController @Inject() (
             )
         }
 
-      Ok(view(cisAccountUrl))
+      Ok(view(cisAccountUrl, instanceId))
     }
 }
