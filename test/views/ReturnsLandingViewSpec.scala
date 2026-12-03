@@ -31,7 +31,7 @@ class ReturnsLandingViewSpec extends SpecBase {
   "ReturnsLandingView" - {
     "must render the page with the correct html elements" in new Setup {
       val html: HtmlFormat.Appendable =
-        view(contractorName, standardReturnLink, nilReturnLink, returnToHomeLink, cisAccountUrl)
+        view(contractorName, standardReturnLink, nilReturnLink, returnToHomeLink, cisAccountUrl, instanceId)
       val doc: Document               = Jsoup.parse(html.body)
 
       doc.title             must include(messages("returnsLanding.title"))
@@ -68,5 +68,6 @@ class ReturnsLandingViewSpec extends SpecBase {
     val nilReturnLink: String                     = appConfig.fileNilReturnUrl
     val returnToHomeLink                          = "/example"
     val cisAccountUrl                             = "/manage-example"
+    val instanceId                                = "instance-123"
   }
 }

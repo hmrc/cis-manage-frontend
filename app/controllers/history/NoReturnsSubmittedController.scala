@@ -31,6 +31,7 @@ class NoReturnsSubmittedController @Inject() (
   identify: IdentifierAction,
   getData: DataRetrievalAction,
   requireData: DataRequiredAction,
+  schemeAuthorisationGuard: SchemeAuthorisationGuard,
   val controllerComponents: MessagesControllerComponents,
   view: NoReturnsSubmittedView
 ) extends FrontendBaseController
@@ -44,4 +45,10 @@ class NoReturnsSubmittedController @Inject() (
     }
     Ok(view(cisId))
   }
+
+  def onPageLoadForInstance(instanceId: String): Action[AnyContent] =
+    (identify andThen getData andThen requireData andThen schemeAuthorisationGuard.forInstanceId(instanceId)) {
+      implicit request =>
+        Ok(view(instanceId))
+    }
 }

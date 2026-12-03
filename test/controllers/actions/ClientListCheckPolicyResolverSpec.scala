@@ -133,5 +133,16 @@ class ClientListCheckPolicyResolverSpec extends SpecBase {
         )
       ) mustBe true
     }
+
+    "must use the route-specific scheme check for scoped submitted-return routes" in {
+      val scopedRoute = request(
+        "GET",
+        "controllers.history.SubmittedReturnsController",
+        "onPageLoadAllYearsForInstance"
+      )
+
+      resolver.resolve(scopedRoute) mustBe GroupA
+      resolver.shouldRunCentralHasClient(scopedRoute) mustBe false
+    }
   }
 }

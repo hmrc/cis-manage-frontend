@@ -19,7 +19,7 @@ package controllers.history
 import base.SpecBase
 import models.UserAnswers
 import models.history.{SubcontractorPayment, SubmittedMonthlyReturnData, SubmittedReturnsData, SubmittedSchemeData, SubmittedSubmissionData}
-import org.mockito.ArgumentMatchers.any
+import org.mockito.ArgumentMatchers.{any, eq as eqTo}
 import play.api.i18n.Lang
 import org.mockito.Mockito.{verify, verifyNoInteractions, when}
 import org.scalatestplus.mockito.MockitoSugar
@@ -341,6 +341,97 @@ class SubmittedReturnsControllerSpec extends SpecBase with MockitoSugar {
 
         verify(mockManageService).getSubmittedMonthlyReturns(any[String])(any[HeaderCarrier])
         verify(mockSubmittedReturnsService).buildAllYearsViewModel(any[SubmittedReturnsData], any[String])(any[Lang]())
+      }
+    }
+
+    "scoped submitted returns must fetch data for the URL client instead of using shared cached data" in new Setup {
+      val requestedClientId = "client-b"
+      val userAnswers       = userAnswersWithSubmittedReturnsData
+
+      when(mockManageService.getSubmittedMonthlyReturns(eqTo(requestedClientId))(any[HeaderCarrier]))
+        .thenReturn(Future.successful(submittedReturnsData))
+      when(
+        mockSubmittedReturnsService.buildSingleYearViewModel(
+          eqTo(submittedReturnsData),
+          eqTo("2024"),
+          eqTo(requestedClientId),
+          eqTo(Some(requestedClientId))
+        )(any[Lang]())
+      ).thenReturn(Some(viewModel))
+
+      val app = application(userAnswers)
+
+      running(app) {
+        val request = FakeRequest(
+          GET,
+          routes.SubmittedReturnsController
+            .onPageLoadSingleYearForInstance(requestedClientId, "2024")
+            .url
+        )
+        val result  = route(app, request).value
+
+        status(result) mustEqual OK
+        verify(mockManageService).getSubmittedMonthlyReturns(eqTo(requestedClientId))(any[HeaderCarrier])
+        verify(mockSubmittedReturnsService).buildSingleYearViewModel(
+          eqTo(submittedReturnsData),
+          eqTo("2024"),
+          eqTo(requestedClientId),
+          eqTo(Some(requestedClientId))
+        )(any[Lang]())
+      }
+    }
+
+    "scoped receipts must use the requested client id" in new Setup {
+      val requestedClientId = "client-b"
+      mockReceiptReturns(Right(receiptViewModelWithEmail))
+
+      val app = application(userAnswersWithCisId)
+
+      running(app) {
+        val request = FakeRequest(
+          GET,
+          routes.SubmittedReturnsController
+            .viewSubmissionReceiptForInstance(requestedClientId, 2024, 6, "N")
+            .url
+        )
+        val result  = route(app, request).value
+
+        status(result) mustBe OK
+        verify(mockSubmittedReturnsService)
+          .getMonthlyReturnComplete(eqTo(requestedClientId), eqTo(2024), eqTo(6), eqTo("N"))(
+            any[HeaderCarrier],
+            any[Lang]()
+          )
+      }
+    }
+
+    "scoped amendment entry must fetch and hand off the requested client and period" in new Setup {
+      val requestedClientId = "client-b"
+      val handoffId         = "handoff-client-b"
+      when(mockManageService.getSubmittedMonthlyReturns(eqTo(requestedClientId))(any[HeaderCarrier]))
+        .thenReturn(Future.successful(submittedReturnsData))
+      mockCreateAmendmentHandoffReturns(Right(handoffId))
+
+      val app = application(userAnswersWithSubmittedReturnsData)
+
+      running(app) {
+        val request = FakeRequest(
+          GET,
+          routes.SubmittedReturnsController
+            .startAmendmentForInstance(requestedClientId, 2024, 3)
+            .url
+        )
+        val result  = route(app, request).value
+
+        status(result) mustBe SEE_OTHER
+        redirectLocation(result).value mustBe confirmAmendmentUrl(handoffId)
+        verify(mockManageService).getSubmittedMonthlyReturns(eqTo(requestedClientId))(any[HeaderCarrier])
+        verify(mockSubmittedReturnsService).createAmendmentHandoff(
+          eqTo(submittedReturnsData),
+          eqTo(requestedClientId),
+          eqTo(2024),
+          eqTo(3)
+        )(any[HeaderCarrier])
       }
     }
 

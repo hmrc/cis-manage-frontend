@@ -34,6 +34,7 @@ class PrintSubmissionDetailsController @Inject() (
   identify: IdentifierAction,
   getData: DataRetrievalAction,
   requireData: DataRequiredAction,
+  schemeAuthorisationGuard: SchemeAuthorisationGuard,
   manageService: ManageService,
   submittedReturnsService: SubmittedReturnsService,
   val controllerComponents: MessagesControllerComponents,
@@ -74,5 +75,42 @@ class PrintSubmissionDetailsController @Inject() (
           logger.error("[PrintSubmissionDetailsController] CisID is missing")
           Future.successful(Redirect(controllers.routes.JourneyRecoveryController.onPageLoad()))
       }
+    }
+
+  def onPageLoadForInstance(
+    instanceId: String,
+    taxYear: Int,
+    taxMonth: Int,
+    amendment: String,
+    from: String
+  ): Action[AnyContent] =
+    (identify andThen getData andThen requireData andThen schemeAuthorisationGuard.forInstanceId(instanceId)).async {
+      implicit request =>
+        manageService
+          .getSubmittedMonthlyReturnsData(instanceId, taxYear, taxMonth, amendment)
+          .map { response =>
+            val lang     = messagesApi.preferred(request).lang
+            val viewData = submittedReturnsService.buildSubmittedReturnPrintViewModel(response, lang)
+
+            val historyUrl = from match {
+              case "single" =>
+                val taxYearStart = submittedReturnsService.taxYearFromYear(taxYear, taxMonth)
+                controllers.history.routes.SubmittedReturnsController
+                  .onPageLoadSingleYearForInstance(instanceId, taxYearStart.toString)
+                  .url
+              case _        =>
+                controllers.history.routes.SubmittedReturnsController
+                  .onPageLoadAllYearsForInstance(instanceId)
+                  .url
+            }
+            Ok(view(viewData, historyUrl))
+          }
+          .recover { case ex =>
+            logger.error(
+              "[PrintSubmissionDetailsController][onPageLoadForInstance] Failed to get submitted monthly return",
+              ex
+            )
+            Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
+          }
     }
 }

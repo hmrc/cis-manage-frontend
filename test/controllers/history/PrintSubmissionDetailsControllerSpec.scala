@@ -20,7 +20,7 @@ import base.SpecBase
 import models.history.*
 import models.response.GetSubmittedMonthlyReturnsDataResponse
 import org.mockito.ArgumentMatchers.{any, eq as eqTo}
-import org.mockito.Mockito.{verifyNoInteractions, when}
+import org.mockito.Mockito.{verify, verifyNoInteractions, when}
 import org.scalatestplus.mockito.MockitoSugar
 import play.api.inject.bind
 import play.api.test.FakeRequest
@@ -184,6 +184,67 @@ class PrintSubmissionDetailsControllerSpec extends SpecBase with MockitoSugar {
 
         status(result) mustEqual OK
         contentAsString(result) mustEqual view(model, historyUrl)(request, messages(application)).toString
+      }
+    }
+
+    "scoped print details must use the URL client and preserve it in the history link" in {
+      val instanceId              = "client-b"
+      val mockManageService       = mock[ManageService]
+      val submittedReturnsService = mock[SubmittedReturnsService]
+      val response                = GetSubmittedMonthlyReturnsDataResponse(
+        scheme = SubmittedSchemeData("Client B", "163", "AB0063"),
+        monthlyReturnId = 3000L,
+        taxYear = 2026,
+        taxMonth = 4,
+        nilReturnIndicator = "Y",
+        monthlyReturnItems = Seq.empty,
+        submission = None
+      )
+      val model                   = SubmittedReturnPrintViewModel(
+        monthYear = "April 2026",
+        submittedTime = "",
+        submittedDate = "",
+        receiptReferenceNumber = "",
+        submissionType = "nil",
+        contractorName = "Client B",
+        payeReference = "163/AB0063",
+        totalPaymentsMade = "£0.00",
+        totalCostOfMaterials = "£0.00",
+        totalTaxDeducted = "£0.00",
+        subcontractors = Seq.empty
+      )
+      val scopedRoute             = controllers.history.routes.PrintSubmissionDetailsController
+        .onPageLoadForInstance(instanceId, 2026, 4, "N", "single")
+        .url
+
+      when(
+        mockManageService.getSubmittedMonthlyReturnsData(eqTo(instanceId), eqTo(2026), eqTo(4), eqTo("N"))(
+          any[HeaderCarrier]
+        )
+      ).thenReturn(Future.successful(response))
+      when(submittedReturnsService.buildSubmittedReturnPrintViewModel(any(), any())).thenReturn(model)
+      when(submittedReturnsService.taxYearFromYear(2026, 4)).thenReturn(2025)
+
+      val application = applicationBuilder(userAnswers = Some(userAnswersWithCisId))
+        .overrides(
+          bind[ManageService].toInstance(mockManageService),
+          bind[SubmittedReturnsService].toInstance(submittedReturnsService)
+        )
+        .build()
+
+      running(application) {
+        val request    = FakeRequest(GET, scopedRoute)
+        val result     = route(application, request).value
+        val view       = application.injector.instanceOf[PrintSubmissionDetailsView]
+        val historyUrl = controllers.history.routes.SubmittedReturnsController
+          .onPageLoadSingleYearForInstance(instanceId, "2025")
+          .url
+
+        status(result) mustBe OK
+        contentAsString(result) mustBe view(model, historyUrl)(request, messages(application)).toString
+        verify(mockManageService).getSubmittedMonthlyReturnsData(eqTo(instanceId), eqTo(2026), eqTo(4), eqTo("N"))(
+          any[HeaderCarrier]
+        )
       }
     }
 

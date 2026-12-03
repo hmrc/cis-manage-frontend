@@ -180,7 +180,9 @@
                 @if(viewModel.showReturnToTaxYearsLink) {
                     @link(
                         linkTextKey = "history.returnHistory.backLink",
-                        linkUrl = controllers.history.routes.SubmittedReturnsChooseTaxYearController.onPageLoad().url,
+                        linkUrl = viewModel.instanceId
+                            .map(controllers.history.routes.SubmittedReturnsChooseTaxYearController.onPageLoadForInstance(_).url)
+                            .getOrElse(controllers.history.routes.SubmittedReturnsChooseTaxYearController.onPageLoad().url),
                     )
                 }
             </div>
