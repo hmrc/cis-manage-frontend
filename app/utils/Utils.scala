@@ -25,6 +25,12 @@ import java.util.Locale
 object Utils {
   val emptyString: String = ""
 
+  def sortByName[A](items: Seq[A])(name: A => String): Seq[A] =
+    items.sortBy { item =>
+      val n = name(item).trim
+      (n.isEmpty, n.toLowerCase(Locale.UK))
+    }
+
   def monthName(taxMonth: Int, locale: Locale): String =
     Month.of(taxMonth).getDisplayName(TextStyle.FULL, locale)
 

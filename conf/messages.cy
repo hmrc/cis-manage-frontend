@@ -403,8 +403,10 @@ addContractorDetails.heading                 =  Ychwanegwch fanylion y contractw
 addContractorDetails.p1                      =  Dyma dudalen dros dro ar gyfer ychwanegu manylion y contractwr.
 
 submissionConfirmation.title                 =  Datganiad {0} wedi’i gyflwyno’n llwyddiannus
+
 submissionConfirmation.panel.heading         =  Datganiad {0} wedi’i gyflwyno’n llwyddiannus
 submissionConfirmation.panel.referenceLabel  =  Cyfeirnod eich derbynneb
+
 submissionConfirmation.details.heading       =  Manylion y cyflwyniad
 
 submissionConfirmation.submittedOn           =  Cyflwynwyd ar

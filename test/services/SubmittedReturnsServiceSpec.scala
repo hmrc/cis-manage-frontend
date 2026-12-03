@@ -1019,6 +1019,41 @@ class SubmittedReturnsServiceSpec extends SpecBase with MockitoSugar {
 
     }
 
+    "submittedReturnPrintViewModel should sort subcontractors A-Z by name, ignoring case" in new Setup {
+      def item(id: Long, name: Option[String]): MonthlyReturnItem =
+        MonthlyReturnItem(
+          monthlyReturnId = 3000L,
+          monthlyReturnItemId = id,
+          totalPayments = Some("1.00"),
+          costOfMaterials = Some("1.00"),
+          totalDeducted = Some("1.00"),
+          unmatchedTaxRateIndicator = None,
+          subcontractorId = None,
+          subcontractorName = name,
+          verificationNumber = None,
+          itemResourceReference = None
+        )
+
+      val input = GetSubmittedMonthlyReturnsDataResponse(
+        scheme = SubmittedSchemeData("Pal 355 Scheme", "163", "AD0063"),
+        monthlyReturnId = 3000L,
+        taxYear = 2026,
+        taxMonth = 4,
+        nilReturnIndicator = "N",
+        monthlyReturnItems = Seq(
+          item(1L, Some("Smith, John")),
+          item(2L, Some("adams, Zoe")),
+          item(3L, Some("Jones, Amy")),
+          item(4L, Some("Acme Ltd"))
+        ),
+        submission = None
+      )
+
+      val out = service.buildSubmittedReturnPrintViewModel(input, Lang("en"))
+
+      out.subcontractors.map(_.name) mustBe Seq("Acme Ltd", "adams, Zoe", "Jones, Amy", "Smith, John")
+    }
+
     "taxYearFromYear should correctly return the year if taxYear is the same as the year" in new Setup {
       val taxYear: Int  = 2026
       val taxMonth: Int = 8
