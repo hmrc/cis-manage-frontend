@@ -232,36 +232,44 @@ class ManageService @Inject() (
     hc: HeaderCarrier
   ): Future[UnsubmittedMonthlyReturnDeletionStatus] =
     ua.get(CisIdPage) match {
-      case Some(instanceId) =>
-        getUnsubmittedMonthlyReturns(instanceId).map { response =>
-          response.unsubmittedCisReturns
-            .find(_.monthlyReturnId == monthlyReturnId) match {
-            case Some(record) if record.deletable => Deletable(record)
-            case _                                => NotDeletable
-          }
-        }
-      case _                =>
-        logger.error(s"[checkUnsubmittedMonthlyReturnDeletion] missing instanceId in user answers")
+      case Some(instanceId) => checkUnsubmittedMonthlyReturnDeletion(instanceId, monthlyReturnId)
+      case None             =>
+        logger.error("[checkUnsubmittedMonthlyReturnDeletion] missing instanceId in user answers")
         Future.failed(new RuntimeException("Missing instanceId in user answers"))
+    }
+
+  def checkUnsubmittedMonthlyReturnDeletion(instanceId: String, monthlyReturnId: Long)(implicit
+    hc: HeaderCarrier
+  ): Future[UnsubmittedMonthlyReturnDeletionStatus] =
+    getUnsubmittedMonthlyReturns(instanceId).map { response =>
+      response.unsubmittedCisReturns
+        .find(_.monthlyReturnId == monthlyReturnId) match {
+        case Some(record) if record.deletable => Deletable(record)
+        case _                                => NotDeletable
+      }
     }
 
   def deleteUnsubmittedMonthlyReturn(ua: UserAnswers, returnToDelete: UnsubmittedMonthlyReturnsRow)(implicit
     hc: HeaderCarrier
   ): Future[Unit] =
     ua.get(CisIdPage) match {
-      case Some(instanceId) =>
-        cisConnector.deleteUnsubmittedMonthlyReturn(
-          DeleteUnsubmittedMonthlyReturnRequest(
-            instanceId = instanceId,
-            taxYear = returnToDelete.taxYear,
-            taxMonth = returnToDelete.taxMonth,
-            amendment = returnToDelete.amendment.getOrElse("N")
-          )
-        )
+      case Some(instanceId) => deleteUnsubmittedMonthlyReturn(instanceId, returnToDelete)
       case _                =>
         logger.error(s"[deleteUnsubmittedMonthlyReturn] missing instanceId in user answers")
         Future.failed(new RuntimeException("Missing instanceId in user answers"))
     }
+
+  def deleteUnsubmittedMonthlyReturn(instanceId: String, returnToDelete: UnsubmittedMonthlyReturnsRow)(implicit
+    hc: HeaderCarrier
+  ): Future[Unit] =
+    cisConnector.deleteUnsubmittedMonthlyReturn(
+      DeleteUnsubmittedMonthlyReturnRequest(
+        instanceId = instanceId,
+        taxYear = returnToDelete.taxYear,
+        taxMonth = returnToDelete.taxMonth,
+        amendment = returnToDelete.amendment.getOrElse("N")
+      )
+    )
 
   def getSubmittedMonthlyReturnsData(instanceId: String, taxYear: Int, taxMonth: Int, amendment: String)(implicit
     hc: HeaderCarrier
@@ -317,14 +325,18 @@ class ManageService @Inject() (
                   isOriginalNilReturn = isOriginalNilReturn
                 )
             } else {
-              controllers.history.routes.IncompleteReturnsController.onContinueRedirect(row.monthlyReturnId).url
+              controllers.history.routes.IncompleteReturnsController
+                .onContinueRedirect(instanceId, row.monthlyReturnId)
+                .url
             },
             hiddenTextKey = Some("incompleteReturns.action.continue.hidden")
           ),
           ActionLinkViewModel(
             textKey = "incompleteReturns.action.delete",
             href = if (isDeletable) {
-              controllers.history.routes.IncompleteReturnsController.onDeleteRedirect(row.monthlyReturnId).url
+              controllers.history.routes.IncompleteReturnsController
+                .onDeleteRedirect(instanceId, row.monthlyReturnId)
+                .url
             } else {
               controllers.routes.JourneyRecoveryController.onPageLoad().url
             },

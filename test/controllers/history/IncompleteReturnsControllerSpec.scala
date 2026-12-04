@@ -68,7 +68,7 @@ class IncompleteReturnsControllerSpec extends SpecBase with MockitoSugar {
         .build()
 
       running(application) {
-        val request = FakeRequest(GET, routes.IncompleteReturnsController.onPageLoad().url)
+        val request = FakeRequest(GET, routes.IncompleteReturnsController.onPageLoadForInstance("1234567890").url)
 
         val result = route(application, request).value
 
@@ -94,13 +94,13 @@ class IncompleteReturnsControllerSpec extends SpecBase with MockitoSugar {
         .build()
 
       running(application) {
-        val request = FakeRequest(GET, routes.IncompleteReturnsController.onPageLoad().url)
+        val request = FakeRequest(GET, routes.IncompleteReturnsController.onPageLoadForInstance("123").url)
 
         val result = route(application, request).value
 
         status(result) mustEqual SEE_OTHER
         redirectLocation(result).value mustEqual
-          controllers.history.routes.NoIncompleteReturnsController.onPageLoad().url
+          controllers.history.routes.NoIncompleteReturnsController.onPageLoadForInstance("123").url
 
         verify(mockService).getUnsubmittedMonthlyReturnRows(any[String])(any[HeaderCarrier], any[Lang]())
       }
@@ -112,7 +112,7 @@ class IncompleteReturnsControllerSpec extends SpecBase with MockitoSugar {
     val monthlyReturnId = 3000L
 
     lazy val onDeleteRedirectRoute: String =
-      routes.IncompleteReturnsController.onDeleteRedirect(monthlyReturnId).url
+      routes.IncompleteReturnsController.onDeleteRedirect("1", monthlyReturnId).url
 
     "must redirect to DeleteAmendedNilMonthlyReturnController" in {
       val mockManageService     = mock[ManageService]
@@ -130,7 +130,7 @@ class IncompleteReturnsControllerSpec extends SpecBase with MockitoSugar {
       )
 
       when(
-        mockManageService.checkUnsubmittedMonthlyReturnDeletion(any[UserAnswers], any[Long])(
+        mockManageService.checkUnsubmittedMonthlyReturnDeletion(any[String], any[Long])(
           any[HeaderCarrier]
         )
       ).thenReturn(Future.successful(Deletable(mockDeletableResult)))
@@ -151,7 +151,7 @@ class IncompleteReturnsControllerSpec extends SpecBase with MockitoSugar {
 
         status(result) mustEqual SEE_OTHER
         redirectLocation(result).value mustEqual controllers.delete.routes.DeleteAmendedNilMonthlyReturnController
-          .onPageLoad()
+          .onPageLoadForInstance("1", monthlyReturnId)
           .url
       }
     }
@@ -172,7 +172,7 @@ class IncompleteReturnsControllerSpec extends SpecBase with MockitoSugar {
       )
 
       when(
-        mockManageService.checkUnsubmittedMonthlyReturnDeletion(any[UserAnswers], any[Long])(
+        mockManageService.checkUnsubmittedMonthlyReturnDeletion(any[String], any[Long])(
           any[HeaderCarrier]
         )
       ).thenReturn(Future.successful(Deletable(mockDeletableResult)))
@@ -214,7 +214,7 @@ class IncompleteReturnsControllerSpec extends SpecBase with MockitoSugar {
       )
 
       when(
-        mockManageService.checkUnsubmittedMonthlyReturnDeletion(any[UserAnswers], any[Long])(
+        mockManageService.checkUnsubmittedMonthlyReturnDeletion(any[String], any[Long])(
           any[HeaderCarrier]
         )
       ).thenReturn(Future.successful(Deletable(mockDeletableResult)))
@@ -256,7 +256,7 @@ class IncompleteReturnsControllerSpec extends SpecBase with MockitoSugar {
       )
 
       when(
-        mockManageService.checkUnsubmittedMonthlyReturnDeletion(any[UserAnswers], any[Long])(
+        mockManageService.checkUnsubmittedMonthlyReturnDeletion(any[String], any[Long])(
           any[HeaderCarrier]
         )
       ).thenReturn(Future.successful(Deletable(mockDeletableResult)))
@@ -287,7 +287,7 @@ class IncompleteReturnsControllerSpec extends SpecBase with MockitoSugar {
       val mockSessionRepository = mock[SessionRepository]
 
       when(
-        mockManageService.checkUnsubmittedMonthlyReturnDeletion(any[UserAnswers], any[Long])(
+        mockManageService.checkUnsubmittedMonthlyReturnDeletion(any[String], any[Long])(
           any[HeaderCarrier]
         )
       ).thenReturn(Future.successful(NotDeletable))
@@ -329,7 +329,7 @@ class IncompleteReturnsControllerSpec extends SpecBase with MockitoSugar {
       )
 
       when(
-        mockManageService.checkUnsubmittedMonthlyReturnDeletion(any[UserAnswers], any[Long])(
+        mockManageService.checkUnsubmittedMonthlyReturnDeletion(any[String], any[Long])(
           any[HeaderCarrier]
         )
       ).thenReturn(Future.successful(Deletable(mockDeletableResult)))
@@ -361,7 +361,7 @@ class IncompleteReturnsControllerSpec extends SpecBase with MockitoSugar {
     val monthlyReturnId = 3000L
 
     lazy val onContinueRedirectRoute: String =
-      routes.IncompleteReturnsController.onContinueRedirect(monthlyReturnId).url
+      routes.IncompleteReturnsController.onContinueRedirect("1", monthlyReturnId).url
 
     "must redirect to continue return journey when an unsubmitted return is editable" in {
       val mockManageService            = mock[ManageService]
@@ -382,7 +382,7 @@ class IncompleteReturnsControllerSpec extends SpecBase with MockitoSugar {
       when(appConfig.continueReturnJourneyUrl(any[String], any[String], any[String]))
         .thenReturn("/continue")
       when(
-        mockManageService.checkUnsubmittedMonthlyReturnDeletion(any[UserAnswers], any[Long])(
+        mockManageService.checkUnsubmittedMonthlyReturnDeletion(any[String], any[Long])(
           any[HeaderCarrier]
         )
       ).thenReturn(Future.successful(Deletable(mockDeletableResult)))
@@ -410,7 +410,7 @@ class IncompleteReturnsControllerSpec extends SpecBase with MockitoSugar {
       val mockSessionRepository = mock[SessionRepository]
 
       when(
-        mockManageService.checkUnsubmittedMonthlyReturnDeletion(any[UserAnswers], any[Long])(
+        mockManageService.checkUnsubmittedMonthlyReturnDeletion(any[String], any[Long])(
           any[HeaderCarrier]
         )
       ).thenReturn(Future.successful(NotDeletable))
@@ -456,7 +456,7 @@ class IncompleteReturnsControllerSpec extends SpecBase with MockitoSugar {
         .thenReturn("/continue/multi-tab")
 
       when(
-        mockManageService.checkUnsubmittedMonthlyReturnDeletion(any[UserAnswers], any[Long])(
+        mockManageService.checkUnsubmittedMonthlyReturnDeletion(any[String], any[Long])(
           any[HeaderCarrier]
         )
       ).thenReturn(Future.successful(Deletable(record)))

@@ -24,11 +24,11 @@
     govukButton: GovukButton
 )
 
-@(form: Form[_], monthYear: String, mode: Mode)(implicit request: Request[_], messages: Messages)
+@(form: Form[_], monthYear: String, mode: Mode, instanceId: String, monthlyReturnId: Long)(implicit request: Request[_], messages: Messages)
 
 @layout(pageTitle = title(form, messages("delete.deleteAmendedNilMonthlyReturn.title", monthYear))) {
 
-    @formHelper(action = controllers.delete.routes.DeleteAmendedNilMonthlyReturnController.onSubmit(), Symbol("autoComplete") -> "off") {
+    @formHelper(action = controllers.delete.routes.DeleteAmendedNilMonthlyReturnController.onSubmitForInstance(instanceId, monthlyReturnId), Symbol("autoComplete") -> "off") {
 
     @if(form.errors.nonEmpty) {
         @govukErrorSummary(ErrorSummaryViewModel(form, errorLinkOverrides = Map("value" -> "value_0")))

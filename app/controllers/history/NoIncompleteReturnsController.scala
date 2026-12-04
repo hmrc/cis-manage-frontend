@@ -17,8 +17,6 @@
 package controllers.history
 
 import controllers.actions.*
-import pages.CisIdPage
-import play.api.Logging
 import play.api.i18n.{I18nSupport, MessagesApi}
 import play.api.mvc.{Action, AnyContent, MessagesControllerComponents}
 import uk.gov.hmrc.play.bootstrap.frontend.controller.FrontendBaseController
@@ -31,17 +29,15 @@ class NoIncompleteReturnsController @Inject() (
   identify: IdentifierAction,
   getData: DataRetrievalAction,
   requireData: DataRequiredAction,
+  authorisationGuard: SchemeAuthorisationGuard,
   val controllerComponents: MessagesControllerComponents,
   view: NoIncompleteReturnsView
 ) extends FrontendBaseController
-    with I18nSupport
-    with Logging {
+    with I18nSupport {
 
-  def onPageLoad: Action[AnyContent] = (identify andThen getData andThen requireData) { implicit request =>
-    val cisId = request.userAnswers.get(CisIdPage).getOrElse {
-      logger.error("[NoIncompleteReturnsController] cisId missing from userAnswers")
-      throw new IllegalStateException("cisId missing from userAnswers")
+  def onPageLoadForInstance(instanceId: String): Action[AnyContent] =
+    (identify andThen getData andThen requireData andThen authorisationGuard.forInstanceId(instanceId)) {
+      implicit request =>
+        Ok(view(instanceId))
     }
-    Ok(view(cisId))
-  }
 }

@@ -38,7 +38,7 @@ class IncompleteReturnsController @Inject() (
   identify: IdentifierAction,
   getData: DataRetrievalAction,
   requireData: DataRequiredAction,
-  requireCisId: CisIdRequiredAction,
+  authorisationGuard: SchemeAuthorisationGuard,
   reconcileFormpRds: FormpRdsReconcileAction,
   sessionRepository: SessionRepository,
   val controllerComponents: MessagesControllerComponents,
@@ -49,70 +49,80 @@ class IncompleteReturnsController @Inject() (
     with I18nSupport
     with Logging {
 
-  def onPageLoad: Action[AnyContent] =
-    (identify andThen getData andThen requireData andThen requireCisId andThen reconcileFormpRds).async {
+  def onPageLoadForInstance(instanceId: String): Action[AnyContent] =
+    (identify andThen getData andThen requireData andThen authorisationGuard
+      .forInstanceId(instanceId) andThen reconcileFormpRds.forInstanceId(instanceId)).async { implicit request =>
+      implicit val lang: Lang = messagesApi.preferred(request).lang
+      service.getUnsubmittedMonthlyReturnRows(instanceId).map { rows =>
+        if (rows.isEmpty) {
+          Redirect(controllers.history.routes.NoIncompleteReturnsController.onPageLoadForInstance(instanceId))
+        } else {
+          Ok(view(rows))
+        }
+      }
+    }
+
+  def onDeleteRedirect(instanceId: String, monthlyReturnId: Long): Action[AnyContent] =
+    (identify andThen getData andThen requireData andThen authorisationGuard.forInstanceId(instanceId)).async {
       implicit request =>
-        implicit val lang: Lang = messagesApi.preferred(request).lang
-        service.getUnsubmittedMonthlyReturnRows(request.cisId).map { rows =>
-          if (rows.isEmpty) {
-            Redirect(controllers.history.routes.NoIncompleteReturnsController.onPageLoad())
-          } else {
-            Ok(view(rows))
-          }
+        service.checkUnsubmittedMonthlyReturnDeletion(instanceId, monthlyReturnId).flatMap {
+          case Deletable(record) =>
+            if (record.returnType == ReturnTypeViewModel.Nil && record.amendment.contains("Y")) {
+              Future.successful(
+                Redirect(
+                  controllers.delete.routes.DeleteAmendedNilMonthlyReturnController
+                    .onPageLoadForInstance(instanceId, monthlyReturnId)
+                )
+              )
+            } else {
+              for {
+                updatedAnswers <- Future.fromTry(request.userAnswers.set(UnsubmittedMonthlyReturnToDeleteQuery, record))
+                _              <- sessionRepository.set(updatedAnswers)
+              } yield Redirect(resolveDeleteRoute(instanceId, record))
+            }
+          case _                 =>
+            logger.error(
+              s"[IncompleteReturnsController][onDeleteRedirect] - Record is non-deletable for monthlyReturnId=$monthlyReturnId"
+            )
+            Future.successful(Redirect(routes.JourneyRecoveryController.onPageLoad()))
         }
     }
 
-  def onDeleteRedirect(monthlyReturnId: Long): Action[AnyContent] =
-    (identify andThen getData andThen requireData).async { implicit request =>
-      service.checkUnsubmittedMonthlyReturnDeletion(request.userAnswers, monthlyReturnId).flatMap {
-        case Deletable(record) =>
-          for {
-            updatedAnswers <- Future.fromTry(
-                                request.userAnswers.set(UnsubmittedMonthlyReturnToDeleteQuery, record)
-                              )
-            _              <- sessionRepository.set(updatedAnswers)
-          } yield Redirect(resolveDeleteRoute(record))
-        case _                 =>
-          logger.error(
-            s"[IncompleteReturnsController][onDeleteRedirect] - Record is non-deletable for monthlyReturnId=$monthlyReturnId"
-          )
-          Future.successful(Redirect(routes.JourneyRecoveryController.onPageLoad()))
-      }
+  def onContinueRedirect(instanceId: String, monthlyReturnId: Long): Action[AnyContent] =
+    (identify andThen getData andThen requireData andThen authorisationGuard.forInstanceId(instanceId)).async {
+      implicit request =>
+        service.checkUnsubmittedMonthlyReturnDeletion(instanceId, monthlyReturnId).flatMap {
+          case Deletable(record) =>
+            val url =
+              if (appConfig.multiTabEnabled) {
+                appConfig.continueReturnJourneyMultiTabUrl(
+                  instanceId,
+                  record.taxYear.toString,
+                  record.taxMonth.toString
+                )
+              } else {
+                appConfig.continueReturnJourneyUrl(
+                  instanceId,
+                  record.taxYear.toString,
+                  record.taxMonth.toString
+                )
+              }
+
+            Future.successful(Redirect(url))
+          case _                 =>
+            logger
+              .warn(
+                s"[IncompleteReturnsController] Record is non-editable for monthlyReturnId=$monthlyReturnId"
+              )
+            Future.successful(Redirect(routes.JourneyRecoveryController.onPageLoad()))
+        }
     }
 
-  def onContinueRedirect(monthlyReturnId: Long): Action[AnyContent] =
-    (identify andThen getData andThen requireData andThen requireCisId).async { implicit request =>
-      service.checkUnsubmittedMonthlyReturnDeletion(request.userAnswers, monthlyReturnId).flatMap {
-        case Deletable(record) =>
-          val url =
-            if (appConfig.multiTabEnabled) {
-              appConfig.continueReturnJourneyMultiTabUrl(
-                request.cisId,
-                record.taxYear.toString,
-                record.taxMonth.toString
-              )
-            } else {
-              appConfig.continueReturnJourneyUrl(
-                request.cisId,
-                record.taxYear.toString,
-                record.taxMonth.toString
-              )
-            }
-
-          Future.successful(Redirect(url))
-        case _                 =>
-          logger
-            .warn(
-              s"[IncompleteReturnsController] Record is non-editable for monthlyReturnId=$monthlyReturnId"
-            )
-          Future.successful(Redirect(routes.JourneyRecoveryController.onPageLoad()))
-      }
-    }
-
-  private def resolveDeleteRoute(record: UnsubmittedMonthlyReturnsRow): Call =
+  private def resolveDeleteRoute(instanceId: String, record: UnsubmittedMonthlyReturnsRow): Call =
     (record.returnType, record.amendment) match {
       case (ReturnTypeViewModel.Nil, Some("Y"))      =>
-        controllers.delete.routes.DeleteAmendedNilMonthlyReturnController.onPageLoad()
+        controllers.delete.routes.DeleteAmendedNilMonthlyReturnController
+          .onPageLoadForInstance(instanceId, record.monthlyReturnId)
       case (ReturnTypeViewModel.Nil, Some("N"))      =>
         controllers.delete.routes.DeleteNilMonthlyReturnController.onPageLoad()
       case (ReturnTypeViewModel.Standard, Some("Y")) =>
