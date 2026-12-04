@@ -135,13 +135,11 @@ GET   /history/:instanceId/monthly-return-submission-details  controllers.histor
 
 GET   /history/monthly-return-history-all-tax-years                        controllers.history.SubmittedReturnsController.onPageLoadAllYears()
 GET   /history/monthly-return-history-tax-year/:taxYear                    controllers.history.SubmittedReturnsController.onPageLoadSingleYear(taxYear)
-GET   /history/monthly-return-history/in-progress-return/:monthlyReturnId  controllers.history.SubmittedReturnsController.onInProgressRedirect(monthlyReturnId: Long)
 GET   /history/amend/:taxYear/:taxMonth                                    controllers.history.SubmittedReturnsController.startAmendment(taxYear: Int, taxMonth: Int)
 GET   /monthly-return/confirmation-history                                 controllers.history.SubmittedReturnsController.viewSubmissionReceipt(taxYear: Int, taxMonth: Int, amendment: String)
 
 GET   /history/:instanceId/monthly-return-history-all-tax-years                        controllers.history.SubmittedReturnsController.onPageLoadAllYearsForInstance(instanceId: String)
 GET   /history/:instanceId/monthly-return-history-tax-year/:taxYear                    controllers.history.SubmittedReturnsController.onPageLoadSingleYearForInstance(instanceId: String, taxYear: String)
-GET   /history/:instanceId/monthly-return-history/in-progress-return/:monthlyReturnId  controllers.history.SubmittedReturnsController.onInProgressRedirectForInstance(instanceId: String, monthlyReturnId: Long)
 GET   /history/:instanceId/amend/:taxYear/:taxMonth                                    controllers.history.SubmittedReturnsController.startAmendmentForInstance(instanceId: String, taxYear: Int, taxMonth: Int)
 GET   /history/:instanceId/monthly-return/confirmation-history                        controllers.history.SubmittedReturnsController.viewSubmissionReceiptForInstance(instanceId: String, taxYear: Int, taxMonth: Int, amendment: String)
 

@@ -96,6 +96,7 @@ class ReturnsLandingControllerSpec extends SpecBase with MockitoSugar {
         val res = route(app, req).value
 
         status(res) mustBe OK
+        contentAsString(res) must include("href=\"/example\"")
 
         verify(mockManageService).buildReturnsLandingContext(
           eqTo(instanceId),
