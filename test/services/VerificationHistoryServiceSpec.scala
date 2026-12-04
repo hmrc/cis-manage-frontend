@@ -220,6 +220,16 @@ class VerificationHistoryServiceSpec extends AnyFreeSpec with Matchers with Opti
         row.submissionReceiptLink.value must include("verificationBatchId=1")
       }
 
+      "must preserve the CIS ID in links when building history for an explicit instance" in {
+        val result = service.buildAllYearsViewModelForInstance(data, instanceId)(Lang("en"))
+
+        val rows = result.value.taxYears.head.rows
+        rows.head.verificationRequestLink   must include(s"/verify/$instanceId/verification-request")
+        rows.head.verificationRequestLink   must include("verificationBatchId=2")
+        rows(1).submissionReceiptLink.value must include(s"/verify/$instanceId/history/submission-receipt")
+        rows(1).submissionReceiptLink.value must include("verificationBatchId=1")
+      }
+
       "must set submission receipt link to None when the status is 'SUBMITTED_NO_RECEIPT'" in {
         val result = service.buildAllYearsViewModel(data, instanceId)(Lang("en"))
 

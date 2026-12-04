@@ -40,7 +40,10 @@ class SubcontractorsLandingPageControllerSpec extends UnitSpec {
     .thenReturn(cisAccountUrl)
 
   when(
-    stubView.apply(eqTo(cisAccountUrl))(
+    stubView.apply(
+      eqTo(cisAccountUrl),
+      eqTo(controllers.verify.routes.VerificationHistorySelectTaxYearController.onPageLoadForInstance(cisId).url)
+    )(
       any[Request[_]],
       any[Messages]
     )

@@ -80,6 +80,15 @@ class VerificationHistorySelectTaxYearViewSpec extends SpecBase {
 
       doc.select(".govuk-error-summary").size() mustBe 1
     }
+
+    "must preserve the CIS ID in the form action for an explicit instance" in new Setup {
+      val doc = Jsoup.parse(view(form, taxYears, Some("900063")).toString)
+
+      doc.select("form").attr("action") mustEqual
+        controllers.verify.routes.VerificationHistorySelectTaxYearController
+          .onSubmitForInstance("900063")
+          .url
+    }
   }
 
   trait Setup {

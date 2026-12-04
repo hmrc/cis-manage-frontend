@@ -65,4 +65,33 @@ class VerificationHistoryController @Inject() (
             }
         case None            => Future.successful(NotFound(notFoundView()))
     }
+
+  def onPageLoadForInstance(instanceId: String, selectionStr: String): Action[AnyContent] =
+    (identify andThen getData andThen requireData andThen schemeAuthorisationGuard.forInstanceId(instanceId)).async {
+      implicit request =>
+        VerificationTaxYearSelection fromPath selectionStr match
+          case Some(selection) =>
+            verificationService
+              .getSubmittedVerifications(instanceId)
+              .map { data =>
+                selection match
+                  case AllTaxYears    =>
+                    verificationHistoryService.buildAllYearsViewModelForInstance(data, instanceId) match
+                      case Some(vm) if vm.taxYears.nonEmpty => Ok(view(vm))
+                      case _                                => Ok(noHistoryView(instanceId))
+                  case TaxYear(start) =>
+                    verificationHistoryService.buildSingleYearViewModelForInstance(data, start, instanceId) match {
+                      case Some(vm) if vm.taxYears.nonEmpty => Ok(view(vm))
+                      case _                                => NotFound(notFoundView())
+                    }
+              }
+              .recover { ex =>
+                logger.error(
+                  "[VerificationHistoryController][onPageLoadForInstance] - failed to retrieve submitted verifications",
+                  ex
+                )
+                Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
+              }
+          case None            => Future.successful(NotFound(notFoundView()))
+    }
 }
