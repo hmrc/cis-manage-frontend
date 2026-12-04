@@ -16,7 +16,7 @@
 
 package controllers.actions
 
-import models.requests.CisIdDataRequest
+import models.requests.{CisIdDataRequest, DataRequest}
 import play.api.mvc.*
 
 import scala.concurrent.ExecutionContext.global
@@ -26,6 +26,14 @@ class FakeFormpRdsReconcileAction extends FormpRdsReconcileAction {
 
   override protected def filter[A](request: CisIdDataRequest[A]): Future[Option[Result]] =
     Future.successful(None)
+
+  override def forInstanceId(instanceId: String): ActionFilter[DataRequest] =
+    new ActionFilter[DataRequest] {
+      override protected def filter[A](request: DataRequest[A]): Future[Option[Result]] =
+        Future.successful(None)
+
+      override protected def executionContext: ExecutionContext = global
+    }
 
   override protected def executionContext: ExecutionContext = global
 }

@@ -21,7 +21,7 @@ import controllers.routes
 import forms.history.SubmittedReturnsChooseTaxYearFormProvider
 import models.history.TaxYearSelection.TaxYear
 import models.history.TaxYearSelection
-import org.mockito.ArgumentMatchers.any
+import org.mockito.ArgumentMatchers.{any, eq as eqTo}
 import org.mockito.Mockito.when
 import org.scalatestplus.mockito.MockitoSugar
 import pages.history.SubmittedReturnsChooseTaxYearPage
@@ -75,6 +75,42 @@ class SubmittedReturnsChooseTaxYearControllerSpec extends SpecBase with MockitoS
 
         status(result) mustEqual OK
         contentAsString(result) mustEqual view(form, taxYears)(request, messages(application)).toString
+      }
+    }
+
+    "scoped selection must preserve the requested client through its form and selected-year redirect" in {
+      val instanceId = "client-b"
+      when(mockManageService.getSubmittedTaxYears(eqTo(instanceId))(any()))
+        .thenReturn(Future.successful(taxYearTuples))
+
+      val application = applicationBuilder(userAnswers = Some(userAnswersWithCisId))
+        .overrides(
+          bind[ManageService].toInstance(mockManageService)
+        )
+        .build()
+
+      running(application) {
+        val scopedUrl  =
+          controllers.history.routes.SubmittedReturnsChooseTaxYearController
+            .onPageLoadForInstance(instanceId)
+            .url
+        val getRequest = FakeRequest(GET, scopedUrl)
+        val getResult  = route(application, getRequest).value
+
+        status(getResult) mustBe OK
+        contentAsString(getResult) must include(
+          controllers.history.routes.SubmittedReturnsChooseTaxYearController.onSubmitForInstance(instanceId).url
+        )
+
+        val postRequest = FakeRequest(POST, scopedUrl)
+          .withFormUrlEncodedBody(("value", taxYears.head))
+        val postResult  = route(application, postRequest).value
+
+        status(postResult) mustBe SEE_OTHER
+        redirectLocation(postResult).value mustBe
+          controllers.history.routes.SubmittedReturnsController
+            .onPageLoadSingleYearForInstance(instanceId, "2021")
+            .url
       }
     }
 

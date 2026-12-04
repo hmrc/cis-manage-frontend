@@ -167,6 +167,52 @@ class SubmittedReturnsServiceSpec extends SpecBase with MockitoSugar {
           .url
     }
 
+    "scoped view model links keep the requested client id for returns, receipts, and amendments" in new Setup {
+      val scopedInstanceId = "client-b"
+      val monthly          = monthlyReturn()
+      val submitted        = submission().copy(
+        hmrcMarkGenerated = Some("mark"),
+        hmrcMarkGgis = Some("mark")
+      )
+      val row              =
+        service
+          .buildAllYearsViewModel(
+            data(Seq(monthly), Seq(submitted)),
+            scopedInstanceId,
+            useScopedRoutes = true
+          )(Lang("en"))
+          .value
+          .taxYears
+          .head
+          .rows
+          .head
+
+      row.monthlyReturn.url shouldBe
+        controllers.history.routes.PrintSubmissionDetailsController
+          .onPageLoadForInstance(scopedInstanceId, monthly.taxYear, monthly.taxMonth, monthly.amendment, "all")
+          .url
+      row.submissionReceipt shouldBe StatusViewModel.Link(
+        link = LinkViewModel(
+          url = controllers.history.routes.SubmittedReturnsController
+            .viewSubmissionReceiptForInstance(scopedInstanceId, monthly.taxYear, monthly.taxMonth, "N")
+            .url,
+          hiddenText = "Mar 2023"
+        ),
+        textKey = "site.view",
+        hiddenTextKey = "history.returnHistory.hidden.submissionReceipt"
+      )
+      row.status            shouldBe StatusViewModel.Link(
+        link = LinkViewModel(
+          url = controllers.history.routes.SubmittedReturnsController
+            .startAmendmentForInstance(scopedInstanceId, monthly.taxYear, monthly.taxMonth)
+            .url,
+          hiddenText = "Mar 2023"
+        ),
+        textKey = "history.returnHistory.status.amend",
+        hiddenTextKey = "history.returnHistory.hidden.status.amend"
+      )
+    }
+
     "buildSingleYearViewModel returns None for invalid tax year" in new Setup {
       val testData = data(
         monthlyReturns = Seq(monthlyReturn()),

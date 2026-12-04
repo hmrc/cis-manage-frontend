@@ -31,7 +31,7 @@ import views.html.history.SubmittedReturnsChooseTaxYearView
 
 import javax.inject.Inject
 import scala.concurrent.{ExecutionContext, Future}
-import scala.util.{Failure, Success, Try}
+import scala.util.Try
 import scala.util.matching.Regex
 
 class SubmittedReturnsChooseTaxYearController @Inject() (
@@ -41,6 +41,7 @@ class SubmittedReturnsChooseTaxYearController @Inject() (
   getData: DataRetrievalAction,
   requireData: DataRequiredAction,
   requireCisId: CisIdRequiredAction,
+  schemeAuthorisationGuard: SchemeAuthorisationGuard,
   reconcileFormpRds: FormpRdsReconcileAction,
   formProvider: SubmittedReturnsChooseTaxYearFormProvider,
   val controllerComponents: MessagesControllerComponents,
@@ -50,6 +51,8 @@ class SubmittedReturnsChooseTaxYearController @Inject() (
     extends FrontendBaseController
     with I18nSupport
     with Logging {
+
+  private val taxYearRegex: Regex = Regex("^(\\d{4})\\sto\\s(\\d{4})$")
 
   def onPageLoad(): Action[AnyContent] =
     (identify andThen getData andThen requireData andThen requireCisId andThen reconcileFormpRds).async {
@@ -65,14 +68,11 @@ class SubmittedReturnsChooseTaxYearController @Inject() (
 
             case taxYears =>
               val taxYearStrings = taxYears.map((start, end) => s"$start to $end")
-
-              val form = formProvider(taxYearStrings)
-
-              val preparedForm = request.userAnswers.get(SubmittedReturnsChooseTaxYearPage) match {
+              val form           = formProvider(taxYearStrings)
+              val preparedForm   = request.userAnswers.get(SubmittedReturnsChooseTaxYearPage) match {
                 case None        => form
                 case Some(value) => form.fill(value.toString)
               }
-
               Ok(view(preparedForm, taxYearStrings))
           }
           .recover { err =>
@@ -93,34 +93,90 @@ class SubmittedReturnsChooseTaxYearController @Inject() (
           .bindFromRequest()
           .fold(
             formWithErrors => Future.successful(BadRequest(view(formWithErrors, taxYearStrings))),
-            value => {
-              val regex                                   = Regex("^(\\d{4})\\sto\\s(\\d{4})$")
-              val taxYearSelection: Try[TaxYearSelection] = value match {
-                case regex(start, end) =>
-                  Try(TaxYear(start.toInt, end.toInt))
-                    .recover { ex =>
-                      logger.error(
-                        "[SubmittedReturnsChooseTaxYearController][onSubmit] - Unable to parse tax year start/end",
-                        ex
-                      )
-                      throw new Exception("Unable to parse tax year start/end")
-                    }
-                case "all"             => Success(AllTaxYears)
-                case _                 => Failure(Exception("unable to parse tax year selection"))
+            value =>
+              parseTaxYearSelection(value, "onSubmit").flatMap { selection =>
+                for {
+                  updatedAnswers <-
+                    Future.fromTry(request.userAnswers.set(SubmittedReturnsChooseTaxYearPage, selection))
+                  _              <- sessionRepository.set(updatedAnswers)
+                } yield selection match {
+                  case TaxYear(start, _) =>
+                    Redirect(controllers.history.routes.SubmittedReturnsController.onPageLoadSingleYear(start.toString))
+                  case AllTaxYears       =>
+                    Redirect(controllers.history.routes.SubmittedReturnsController.onPageLoadAllYears())
+                }
               }
-
-              for {
-                selection      <- Future.fromTry(taxYearSelection)
-                updatedAnswers <- Future.fromTry(request.userAnswers.set(SubmittedReturnsChooseTaxYearPage, selection))
-                _              <- sessionRepository.set(updatedAnswers)
-              } yield selection match {
-                case TaxYear(start, _) =>
-                  Redirect(controllers.history.routes.SubmittedReturnsController.onPageLoadSingleYear(start.toString))
-                case AllTaxYears       =>
-                  Redirect(controllers.history.routes.SubmittedReturnsController.onPageLoadAllYears())
-              }
-            }
           )
       }
   }
+
+  def onPageLoadForInstance(instanceId: String): Action[AnyContent] =
+    (identify andThen getData andThen requireData andThen schemeAuthorisationGuard
+      .forInstanceId(instanceId) andThen reconcileFormpRds.forInstanceId(instanceId)).async { implicit request =>
+      manageService
+        .getSubmittedTaxYears(instanceId)
+        .map {
+          case Nil =>
+            Redirect(controllers.history.routes.NoReturnsSubmittedController.onPageLoadForInstance(instanceId))
+
+          case Seq((start, _)) =>
+            Redirect(
+              controllers.history.routes.SubmittedReturnsController
+                .onPageLoadSingleYearForInstance(instanceId, start.toString)
+            )
+
+          case taxYears =>
+            val taxYearStrings = taxYears.map((start, end) => s"$start to $end")
+            Ok(view(formProvider(taxYearStrings), taxYearStrings, Some(instanceId)))
+        }
+        .recover { err =>
+          logger.error(
+            "[SubmittedReturnsChooseTaxYearController][onPageLoadForInstance] - Error trying to retrieve submitted tax years",
+            err
+          )
+          Redirect(controllers.routes.SystemErrorController.onPageLoad())
+        }
+    }
+
+  def onSubmitForInstance(instanceId: String): Action[AnyContent] =
+    (identify andThen getData andThen requireData andThen schemeAuthorisationGuard.forInstanceId(instanceId)).async {
+      implicit request =>
+        manageService.getSubmittedTaxYears(instanceId).flatMap { taxYears =>
+          val taxYearStrings = taxYears.map((start, end) => s"$start to $end")
+
+          formProvider(taxYearStrings)
+            .bindFromRequest()
+            .fold(
+              formWithErrors => Future.successful(BadRequest(view(formWithErrors, taxYearStrings, Some(instanceId)))),
+              value =>
+                parseTaxYearSelection(value, "onSubmitForInstance").map {
+                  case TaxYear(start, _) =>
+                    Redirect(
+                      controllers.history.routes.SubmittedReturnsController
+                        .onPageLoadSingleYearForInstance(instanceId, start.toString)
+                    )
+                  case AllTaxYears       =>
+                    Redirect(
+                      controllers.history.routes.SubmittedReturnsController.onPageLoadAllYearsForInstance(instanceId)
+                    )
+                }
+            )
+        }
+    }
+
+  private def parseTaxYearSelection(value: String, actionName: String): Future[TaxYearSelection] =
+    value match {
+      case taxYearRegex(start, end) =>
+        Future.fromTry(
+          Try(TaxYear(start.toInt, end.toInt)).recover { ex =>
+            logger.error(
+              s"[SubmittedReturnsChooseTaxYearController][$actionName] - Unable to parse tax year start/end",
+              ex
+            )
+            throw new Exception("Unable to parse tax year start/end")
+          }
+        )
+      case "all"                    => Future.successful(AllTaxYears)
+      case _                        => Future.failed(Exception("unable to parse tax year selection"))
+    }
 }

@@ -31,14 +31,20 @@ class ClientListCheckPolicyResolver @Inject() extends Logging {
 
   private val groupARoutes: Set[RouteKey] =
     Set(
-      "controllers.RetrievingSubcontractorsController"   -> "start",
-      "controllers.history.SubmittedReturnsController"   -> "onPageLoadSingleYear",
-      "controllers.history.SubmittedReturnsController"   -> "onPageLoadAllYears",
-      "controllers.history.SubmittedReturnsController"   -> "viewSubmissionReceipt",
-      "controllers.history.SubmittedReturnsController"   -> "startAmendment",
-      "controllers.history.SubmittedReturnsController"   -> "onInProgressRedirect",
-      "controllers.verify.VerificationHistoryController" -> "onPageLoadSingleYear",
-      "controllers.verify.VerificationHistoryController" -> "onPageLoadAllYears"
+      "controllers.RetrievingSubcontractorsController"              -> "start",
+      "controllers.history.SubmittedReturnsController"              -> "onPageLoadSingleYear",
+      "controllers.history.SubmittedReturnsController"              -> "onPageLoadAllYears",
+      "controllers.history.SubmittedReturnsController"              -> "onPageLoadSingleYearForInstance",
+      "controllers.history.SubmittedReturnsController"              -> "onPageLoadAllYearsForInstance",
+      "controllers.history.SubmittedReturnsController"              -> "viewSubmissionReceipt",
+      "controllers.history.SubmittedReturnsController"              -> "viewSubmissionReceiptForInstance",
+      "controllers.history.SubmittedReturnsController"              -> "startAmendment",
+      "controllers.history.SubmittedReturnsController"              -> "startAmendmentForInstance",
+      "controllers.history.SubmittedReturnsChooseTaxYearController" -> "onPageLoadForInstance",
+      "controllers.history.PrintSubmissionDetailsController"        -> "onPageLoadForInstance",
+      "controllers.history.NoReturnsSubmittedController"            -> "onPageLoadForInstance",
+      "controllers.verify.VerificationHistoryController"            -> "onPageLoadSingleYear",
+      "controllers.verify.VerificationHistoryController"            -> "onPageLoadAllYears"
     )
 
   private val groupBRoutes: Set[RouteKey] =
@@ -59,6 +65,13 @@ class ClientListCheckPolicyResolver @Inject() extends Logging {
       "controllers.clientdetails.ClientRefUpdateConfirmationController" -> "onPageLoad",
 
       // route-specific SchemeAuthorisationGuard via forInstanceId(instanceId), avoiding duplicate live hasClient checks
+      "controllers.history.SubmittedReturnsController"                 -> "onPageLoadSingleYearForInstance",
+      "controllers.history.SubmittedReturnsController"                 -> "onPageLoadAllYearsForInstance",
+      "controllers.history.SubmittedReturnsController"                 -> "viewSubmissionReceiptForInstance",
+      "controllers.history.SubmittedReturnsController"                 -> "startAmendmentForInstance",
+      "controllers.history.SubmittedReturnsChooseTaxYearController"    -> "onPageLoadForInstance",
+      "controllers.history.PrintSubmissionDetailsController"           -> "onPageLoadForInstance",
+      "controllers.history.NoReturnsSubmittedController"               -> "onPageLoadForInstance",
       "controllers.ReturnsLandingController"                           -> "onPageLoad",
       "controllers.SubcontractorsLandingPageController"                -> "onPageLoad",
       "controllers.CheckSubcontractorRecordsController"                -> "onPageLoad",
