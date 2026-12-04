@@ -46,6 +46,13 @@ class SubcontractorsLandingPageController @Inject() (
             )
         }
 
-      Ok(view(cisAccountUrl))
+      Ok(
+        view(
+          cisAccountUrl,
+          controllers.verify.routes.VerificationHistorySelectTaxYearController
+            .onPageLoadForInstance(instanceId)
+            .url
+        )
+      )
     }
 }

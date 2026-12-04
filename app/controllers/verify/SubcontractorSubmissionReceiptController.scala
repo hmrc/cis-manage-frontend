@@ -56,4 +56,28 @@ class SubcontractorSubmissionReceiptController @Inject() (
           Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
         }
     }
+
+  def onPageLoadForInstance(instanceId: String, verificationBatchId: Long): Action[AnyContent] =
+    (identify andThen getData andThen requireData andThen schemeAuthorisationGuard.forInstanceId(instanceId)).async {
+      implicit request =>
+        verificationService
+          .refreshSubmittedVerifications(instanceId)
+          .map { data =>
+            verificationHistoryService.buildSubmissionReceiptViewModel(data, verificationBatchId, instanceId) match {
+              case Some(vm) => Ok(view(vm))
+              case None     =>
+                logger.error(
+                  s"[SubcontractorSubmissionReceiptController][onPageLoadForInstance] - receipt not found verificationBatchId=$verificationBatchId"
+                )
+                Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
+            }
+          }
+          .recover { case ex =>
+            logger.error(
+              s"[SubcontractorSubmissionReceiptController][onPageLoadForInstance] - failed to retrieve receipt verificationBatchId=$verificationBatchId",
+              ex
+            )
+            Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
+          }
+    }
 }

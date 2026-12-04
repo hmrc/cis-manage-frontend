@@ -69,7 +69,7 @@ class VerificationHistorySelectTaxYearControllerSpec extends UnitSpec with Befor
   private val givenViewContent               = "Hello, world!"
   private val mockNoHistoryView              = mock[NoVerificationHistoryView]
 
-  when(mockView(any, any)(any, any)) thenReturn Html(givenViewContent)
+  when(mockView(any, any, any)(any, any)) thenReturn Html(givenViewContent)
   when(mockNoHistoryView(any)(any, any)) thenReturn Html(givenViewContent)
 
   when(mockVerificationService.refreshSubmittedVerifications(any)(any)) thenReturn

@@ -56,4 +56,28 @@ class VerificationRequestController @Inject() (
           Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
         }
     }
+
+  def onPageLoadForInstance(instanceId: String, verificationBatchId: Long): Action[AnyContent] =
+    (identify andThen getData andThen requireData andThen schemeAuthorisationGuard.forInstanceId(instanceId)).async {
+      implicit request =>
+        verificationService
+          .getSubmittedVerifications(instanceId)
+          .map { data =>
+            verificationHistoryService.buildVerificationRequestViewModel(data, verificationBatchId, instanceId) match {
+              case Some(vm) => Ok(view(vm))
+              case None     =>
+                logger.error(
+                  s"[VerificationRequestController][onPageLoadForInstance] - batch not found verificationBatchId=$verificationBatchId"
+                )
+                Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
+            }
+          }
+          .recover { case ex =>
+            logger.error(
+              s"[VerificationRequestController][onPageLoadForInstance] - failed to retrieve verification batch verificationBatchId=$verificationBatchId",
+              ex
+            )
+            Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
+          }
+    }
 }
