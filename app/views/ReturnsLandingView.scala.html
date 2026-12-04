@@ -75,7 +75,7 @@
         ),
         ptaCard(
             title = messages("returnsLanding.incompleteReturns.h3.link"),
-            link = controllers.history.routes.IncompleteReturnsController.onPageLoad().url,
+            link = controllers.history.routes.IncompleteReturnsController.onPageLoadForInstance(instanceId).url,
             content = Html(messages("returnsLanding.incompleteReturns.p1")),
             id = Some("incomplete-returns")
         )

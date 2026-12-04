@@ -489,12 +489,12 @@ class ManageServiceSpec extends AnyWordSpec with ScalaFutures with Matchers {
           action = Seq(
             ActionLinkViewModel(
               textKey = "incompleteReturns.action.continue",
-              href = controllers.history.routes.IncompleteReturnsController.onContinueRedirect(123L).url,
+              href = controllers.history.routes.IncompleteReturnsController.onContinueRedirect(instanceId, 123L).url,
               hiddenTextKey = Some("incompleteReturns.action.continue.hidden")
             ),
             ActionLinkViewModel(
               textKey = "incompleteReturns.action.delete",
-              href = controllers.history.routes.IncompleteReturnsController.onDeleteRedirect(123L).url,
+              href = controllers.history.routes.IncompleteReturnsController.onDeleteRedirect(instanceId, 123L).url,
               hiddenTextKey = Some("incompleteReturns.action.delete.hidden")
             )
           ),
