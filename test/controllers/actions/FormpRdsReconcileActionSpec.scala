@@ -18,12 +18,12 @@ package controllers.actions
 
 import base.SpecBase
 import controllers.Execution.trampoline
-import models.requests.CisIdDataRequest
+import models.requests.{CisIdDataRequest, DataRequest}
 import models.{CisTaxpayerSearchResult, EmployerReference, UserAnswers}
 import org.mockito.ArgumentMatchers.{any, eq => eqTo}
 import org.mockito.Mockito.{never, verify, when}
 import org.scalatestplus.mockito.MockitoSugar
-import pages.AgentClientsPage
+import pages.{AgentClientsPage, CisIdPage}
 import play.api.mvc.Result
 import play.api.test.FakeRequest
 import play.api.test.Helpers.*
@@ -40,7 +40,9 @@ class FormpRdsReconcileActionSpec extends SpecBase with MockitoSugar {
   private val employerRef        = EmployerReference(taxOfficeNumber, taxOfficeReference)
 
   private class Harness(prepopService: PrepopService) extends FormpRdsReconcileActionImpl(prepopService) {
-    def callFilter[A](request: CisIdDataRequest[A]): Future[Option[Result]] = filter(request)
+    def callFilter[A](request: CisIdDataRequest[A]): Future[Option[Result]]                             = filter(request)
+    def callFilterForInstanceId[A](request: DataRequest[A], instanceId: String): Future[Option[Result]] =
+      filterForInstanceId(request, instanceId)
   }
 
   private def contractorRequest =
@@ -98,6 +100,96 @@ class FormpRdsReconcileActionSpec extends SpecBase with MockitoSugar {
         eqTo(taxOfficeNumber),
         eqTo(taxOfficeReference)
       )(any[HeaderCarrier])
+    }
+
+    "must reconcile the explicitly requested agent client instead of the client in CisIdPage" in {
+      val prepopService = mock[PrepopService]
+      val requestedId   = "client-b"
+      val clientA       = CisTaxpayerSearchResult(
+        "client-a",
+        "111",
+        "AA111",
+        agentOwnRef = None,
+        schemeName = None,
+        utr = None
+      )
+      val clientB       = CisTaxpayerSearchResult(
+        requestedId,
+        "222",
+        "BB222",
+        agentOwnRef = None,
+        schemeName = None,
+        utr = None
+      )
+      val userAnswers   = emptyUserAnswers
+        .set(CisIdPage, clientA.uniqueId)
+        .success
+        .value
+        .set(AgentClientsPage, List(clientA, clientB))
+        .success
+        .value
+
+      when(
+        prepopService.prepopulateContractorKnownFacts(eqTo(requestedId), eqTo("222"), eqTo("BB222"))(
+          any[HeaderCarrier]
+        )
+      ).thenReturn(Future.unit)
+
+      val request = DataRequest(FakeRequest(), "id", userAnswers, isAgent = true)
+      val result  = new Harness(prepopService).callFilterForInstanceId(request, requestedId)
+
+      whenReady(result)(_ mustBe None)
+      verify(prepopService).prepopulateContractorKnownFacts(
+        eqTo(requestedId),
+        eqTo("222"),
+        eqTo("BB222")
+      )(any[HeaderCarrier])
+    }
+
+    "must reconcile the requested contractor scheme when it matches CisIdPage" in {
+      val prepopService = mock[PrepopService]
+      val userAnswers   = emptyUserAnswers.set(CisIdPage, cisId).success.value
+
+      when(
+        prepopService.prepopulateContractorKnownFacts(eqTo(cisId), eqTo(taxOfficeNumber), eqTo(taxOfficeReference))(
+          any[HeaderCarrier]
+        )
+      ).thenReturn(Future.unit)
+
+      val request = DataRequest(
+        FakeRequest(),
+        "id",
+        userAnswers,
+        employerReference = Some(employerRef)
+      )
+      val result  = new Harness(prepopService).callFilterForInstanceId(request, cisId)
+
+      whenReady(result)(_ mustBe None)
+      verify(prepopService).prepopulateContractorKnownFacts(
+        eqTo(cisId),
+        eqTo(taxOfficeNumber),
+        eqTo(taxOfficeReference)
+      )(any[HeaderCarrier])
+    }
+
+    "must not reconcile a contractor scheme that differs from CisIdPage" in {
+      val prepopService = mock[PrepopService]
+      val userAnswers   = emptyUserAnswers.set(CisIdPage, "another-client").success.value
+      val request       = DataRequest(
+        FakeRequest(),
+        "id",
+        userAnswers,
+        employerReference = Some(employerRef)
+      )
+
+      val result = new Harness(prepopService).callFilterForInstanceId(request, cisId)
+
+      whenReady(result) { maybeResult =>
+        maybeResult.value.header.status mustEqual SEE_OTHER
+        redirectLocation(Future.successful(maybeResult.value)).value mustEqual
+          controllers.routes.UnauthorisedOrganisationAffinityController.onPageLoad().url
+      }
+      verify(prepopService, never).prepopulateContractorKnownFacts(any(), any(), any())(any[HeaderCarrier])
     }
 
     "must redirect to the unauthorised organisation page when the tax office details cannot be resolved" in {

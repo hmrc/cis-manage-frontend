@@ -16,8 +16,8 @@
 
 package controllers.actions
 
-import models.requests.CisIdDataRequest
-import pages.AgentClientsPage
+import models.requests.{CisIdDataRequest, DataRequest}
+import pages.{AgentClientsPage, CisIdPage}
 import play.api.Logging
 import play.api.http.Status.{NOT_FOUND, PRECONDITION_FAILED}
 import play.api.mvc.Results.Redirect
@@ -30,7 +30,9 @@ import javax.inject.Inject
 import scala.concurrent.{ExecutionContext, Future}
 import scala.util.control.NonFatal
 
-trait FormpRdsReconcileAction extends ActionFilter[CisIdDataRequest]
+trait FormpRdsReconcileAction extends ActionFilter[CisIdDataRequest] {
+  def forInstanceId(instanceId: String): ActionFilter[DataRequest]
+}
 
 // F1 - runs the FORMP vs RDS DataCache comparison/update before a target-link destination is served.
 class FormpRdsReconcileActionImpl @Inject() (
@@ -39,38 +41,74 @@ class FormpRdsReconcileActionImpl @Inject() (
     extends FormpRdsReconcileAction
     with Logging {
 
-  override protected def filter[A](request: CisIdDataRequest[A]): Future[Option[Result]] = {
+  override protected def filter[A](request: CisIdDataRequest[A]): Future[Option[Result]] =
+    reconcile(request, request.userId, request.cisId, resolveTaxOffice(request))
+
+  override def forInstanceId(instanceId: String): ActionFilter[DataRequest] =
+    new ActionFilter[DataRequest] {
+
+      override protected def executionContext: ExecutionContext =
+        FormpRdsReconcileActionImpl.this.executionContext
+
+      override protected def filter[A](request: DataRequest[A]): Future[Option[Result]] =
+        filterForInstanceId(request, instanceId)
+    }
+
+  private[actions] def filterForInstanceId[A](
+    request: DataRequest[A],
+    instanceId: String
+  ): Future[Option[Result]] = {
+    val taxOffice =
+      if (request.isAgent) {
+        AgentClientsPage
+          .findClient(request.userAnswers, instanceId)
+          .map(client => (client.taxOfficeNumber, client.taxOfficeRef))
+      } else if (request.userAnswers.get(CisIdPage).contains(instanceId)) {
+        request.employerReference.map(ref => (ref.taxOfficeNumber, ref.taxOfficeReference))
+      } else {
+        None
+      }
+
+    reconcile(request, request.userId, instanceId, taxOffice)
+  }
+
+  private def reconcile[A](
+    request: play.api.mvc.Request[A],
+    userId: String,
+    instanceId: String,
+    taxOffice: Option[(String, String)]
+  ): Future[Option[Result]] = {
     implicit val hc: HeaderCarrier =
       HeaderCarrierConverter.fromRequestAndSession(request, request.session)
 
-    resolveTaxOffice(request) match {
+    taxOffice match {
       case None =>
         logger.warn(
-          s"[FormpRdsReconcileAction] Missing tax office details for cisId=${request.cisId}; cannot run FORMP-RDS comparison"
+          s"[FormpRdsReconcileAction] Missing tax office details for instanceId=$instanceId; cannot run FORMP-RDS comparison"
         )
         Future.successful(
           Some(
             Redirect(controllers.routes.UnauthorisedOrganisationAffinityController.onPageLoad())
-              .addingToSession("userId" -> request.userId)(request)
+              .addingToSession("userId" -> userId)(request)
           )
         )
 
       case Some((taxOfficeNumber, taxOfficeReference)) =>
         prepopService
-          .prepopulateContractorKnownFacts(request.cisId, taxOfficeNumber, taxOfficeReference)
+          .prepopulateContractorKnownFacts(instanceId, taxOfficeNumber, taxOfficeReference)
           .map(_ => None)
           .recover {
             case u: UpstreamErrorResponse if u.statusCode == PRECONDITION_FAILED || u.statusCode == NOT_FOUND =>
               logger.warn(
-                s"[FormpRdsReconcileAction] Contractor data missing for cisId=${request.cisId} (status=${u.statusCode})"
+                s"[FormpRdsReconcileAction] Contractor data missing for instanceId=$instanceId (status=${u.statusCode})"
               )
               Some(
                 Redirect(controllers.routes.UnauthorisedOrganisationAffinityController.onPageLoad())
-                  .addingToSession("userId" -> request.userId)(request)
+                  .addingToSession("userId" -> userId)(request)
               )
 
             case NonFatal(e) =>
-              logger.error(s"[FormpRdsReconcileAction] FORMP-RDS comparison failed for cisId=${request.cisId}", e)
+              logger.error(s"[FormpRdsReconcileAction] FORMP-RDS comparison failed for instanceId=$instanceId", e)
               Some(Redirect(controllers.routes.SystemErrorController.onPageLoad()))
           }
     }
