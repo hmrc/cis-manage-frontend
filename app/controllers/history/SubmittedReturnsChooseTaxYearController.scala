@@ -111,31 +111,31 @@ class SubmittedReturnsChooseTaxYearController @Inject() (
   }
 
   def onPageLoadForInstance(instanceId: String): Action[AnyContent] =
-    (identify andThen getData andThen requireData andThen schemeAuthorisationGuard.forInstanceId(instanceId)).async {
-      implicit request =>
-        manageService
-          .getSubmittedTaxYears(instanceId)
-          .map {
-            case Nil =>
-              Redirect(controllers.history.routes.NoReturnsSubmittedController.onPageLoadForInstance(instanceId))
+    (identify andThen getData andThen requireData andThen schemeAuthorisationGuard
+      .forInstanceId(instanceId) andThen reconcileFormpRds.forInstanceId(instanceId)).async { implicit request =>
+      manageService
+        .getSubmittedTaxYears(instanceId)
+        .map {
+          case Nil =>
+            Redirect(controllers.history.routes.NoReturnsSubmittedController.onPageLoadForInstance(instanceId))
 
-            case Seq((start, _)) =>
-              Redirect(
-                controllers.history.routes.SubmittedReturnsController
-                  .onPageLoadSingleYearForInstance(instanceId, start.toString)
-              )
-
-            case taxYears =>
-              val taxYearStrings = taxYears.map((start, end) => s"$start to $end")
-              Ok(view(formProvider(taxYearStrings), taxYearStrings, Some(instanceId)))
-          }
-          .recover { err =>
-            logger.error(
-              "[SubmittedReturnsChooseTaxYearController][onPageLoadForInstance] - Error trying to retrieve submitted tax years",
-              err
+          case Seq((start, _)) =>
+            Redirect(
+              controllers.history.routes.SubmittedReturnsController
+                .onPageLoadSingleYearForInstance(instanceId, start.toString)
             )
-            Redirect(controllers.routes.SystemErrorController.onPageLoad())
-          }
+
+          case taxYears =>
+            val taxYearStrings = taxYears.map((start, end) => s"$start to $end")
+            Ok(view(formProvider(taxYearStrings), taxYearStrings, Some(instanceId)))
+        }
+        .recover { err =>
+          logger.error(
+            "[SubmittedReturnsChooseTaxYearController][onPageLoadForInstance] - Error trying to retrieve submitted tax years",
+            err
+          )
+          Redirect(controllers.routes.SystemErrorController.onPageLoad())
+        }
     }
 
   def onSubmitForInstance(instanceId: String): Action[AnyContent] =
