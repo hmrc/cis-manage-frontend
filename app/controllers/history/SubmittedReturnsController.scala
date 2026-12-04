@@ -18,7 +18,6 @@ package controllers.history
 
 import config.FrontendAppConfig
 import controllers.actions.*
-import controllers.routes
 import models.history.SubmittedReturnsData
 import models.requests.CisIdDataRequest
 import pages.history.SubmittedReturnsDataPage
@@ -100,7 +99,7 @@ class SubmittedReturnsController @Inject() (
           .getSubmittedMonthlyReturns(instanceId)
           .map { data =>
             val viewModel =
-              submittedReturnsService.buildSingleYearViewModel(data, taxYear, instanceId, Some(instanceId))
+              submittedReturnsService.buildSingleYearViewModel(data, taxYear, instanceId, useScopedRoutes = true)
             submittedReturnsResult(
               viewModel,
               controllers.history.routes.NoReturnsSubmittedController.onPageLoadForInstance(instanceId)
@@ -124,7 +123,7 @@ class SubmittedReturnsController @Inject() (
           .getSubmittedMonthlyReturns(instanceId)
           .map { data =>
             val viewModel =
-              submittedReturnsService.buildAllYearsViewModel(data, instanceId, Some(instanceId))
+              submittedReturnsService.buildAllYearsViewModel(data, instanceId, useScopedRoutes = true)
             submittedReturnsResult(
               viewModel,
               controllers.history.routes.NoReturnsSubmittedController.onPageLoadForInstance(instanceId)
@@ -249,47 +248,5 @@ class SubmittedReturnsController @Inject() (
         case Left(reason)     =>
           logger.warn(s"[$actionName] start amendment failed: $reason")
           Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
-      }
-
-  def onInProgressRedirect(monthlyReturnId: Long): Action[AnyContent] =
-    (identify andThen getData andThen requireData andThen requireCisId).async { implicit request =>
-      implicit val hc: HeaderCarrier = HeaderCarrierConverter.fromRequestAndSession(request, request.session)
-      redirectInProgressReturn(request.cisId, monthlyReturnId, "onInProgressRedirect")
-    }
-
-  def onInProgressRedirectForInstance(instanceId: String, monthlyReturnId: Long): Action[AnyContent] =
-    (identify andThen getData andThen requireData andThen schemeAuthorisationGuard.forInstanceId(instanceId)).async {
-      implicit request =>
-        implicit val hc: HeaderCarrier = HeaderCarrierConverter.fromRequestAndSession(request, request.session)
-        redirectInProgressReturn(instanceId, monthlyReturnId, "onInProgressRedirectForInstance")
-    }
-
-  private def redirectInProgressReturn(
-    instanceId: String,
-    monthlyReturnId: Long,
-    actionName: String
-  )(implicit hc: HeaderCarrier): Future[Result] =
-    manageService
-      .getSubmittedMonthlyReturns(instanceId)
-      .map { response =>
-        response.monthlyReturns.find(_.monthlyReturnId == monthlyReturnId) match {
-          case Some(data) if data.amendmentStatus.exists(Set("STARTED", "VALIDATED")) =>
-            Redirect("#") // TODO
-          case Some(data)                                                             =>
-            logger.error(
-              s"[SubmittedReturnsController][$actionName] - unexpected amendment status=${data.amendmentStatus
-                  .getOrElse("missing")} for monthlyReturnId=$monthlyReturnId"
-            )
-            Redirect(routes.JourneyRecoveryController.onPageLoad())
-          case None                                                                   =>
-            logger.error(
-              s"[SubmittedReturnsController][$actionName] - no in-progress return found for monthlyReturnId=$monthlyReturnId"
-            )
-            Redirect(routes.JourneyRecoveryController.onPageLoad())
-        }
-      }
-      .recover { case ex =>
-        logger.error(s"[SubmittedReturnsController][$actionName] Failed to get submitted monthly returns", ex)
-        Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
       }
 }

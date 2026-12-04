@@ -32,7 +32,7 @@
     link: Link
 )
 
-@(contractorName: String, standardReturnLink: String, nilReturnLink: String, returnToHomeLink: String, cisAccountUrl: String, instanceId: String)(implicit request: Request[_], config: FrontendAppConfig, messages: Messages)
+@(contractorName: String, standardReturnLink: String, nilReturnLink: String, returnToHomeLink: String, instanceId: String)(implicit request: Request[_], config: FrontendAppConfig, messages: Messages)
 
 @sidebar = {
     @aside("returnsLanding.aside.h2", nav(Seq(
@@ -65,7 +65,11 @@
     @twoColumnGrid(
         ptaCard(
             title = messages("returnsLanding.viewSubmittedReturns.h3.link"),
-            link = controllers.history.routes.SubmittedReturnsChooseTaxYearController.onPageLoadForInstance(instanceId).url,
+            link = if (config.multiTabEnabled) {
+                controllers.history.routes.SubmittedReturnsChooseTaxYearController.onPageLoadForInstance(instanceId).url
+            } else {
+                controllers.history.routes.SubmittedReturnsChooseTaxYearController.onPageLoad().url
+            },
             content = Html(messages("returnsLanding.viewSubmittedReturns.p1")),
             id = Some("view-submitted-returns")
         ),
@@ -79,7 +83,7 @@
 
     @link(
         linkTextKey = "returnsLanding.manageConstructionIndustrySchemeAccount.link",
-        linkUrl = cisAccountUrl,
+        linkUrl = returnToHomeLink,
         hasFullStop = true,
         prefixTextKey = "site.backTo"
     )

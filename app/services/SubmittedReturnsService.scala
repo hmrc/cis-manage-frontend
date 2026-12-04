@@ -50,14 +50,15 @@ class SubmittedReturnsService @Inject() (
   def buildAllYearsViewModel(data: SubmittedReturnsData, instanceId: String)(implicit
     lang: Lang
   ): Option[SubmittedReturnsPageViewModel] =
-    buildAllYearsViewModel(data, instanceId, None)
+    buildAllYearsViewModel(data, instanceId, useScopedRoutes = false)
 
   def buildAllYearsViewModel(
     data: SubmittedReturnsData,
     instanceId: String,
-    scopedInstanceId: Option[String]
-  )(implicit lang: Lang): Option[SubmittedReturnsPageViewModel] =
-    val taxYearSections = buildTaxYearSections(data, AllYears, instanceId, scopedInstanceId)
+    useScopedRoutes: Boolean
+  )(implicit lang: Lang): Option[SubmittedReturnsPageViewModel] = {
+    val scopedInstanceId = Option.when(useScopedRoutes)(instanceId)
+    val taxYearSections  = buildTaxYearSections(data, AllYears, instanceId, scopedInstanceId)
 
     Some(
       SubmittedReturnsPageViewModel(
@@ -67,18 +68,20 @@ class SubmittedReturnsService @Inject() (
         instanceId = scopedInstanceId
       )
     )
+  }
 
   def buildSingleYearViewModel(data: SubmittedReturnsData, taxYear: String, instanceId: String)(implicit
     lang: Lang
   ): Option[SubmittedReturnsPageViewModel] =
-    buildSingleYearViewModel(data, taxYear, instanceId, None)
+    buildSingleYearViewModel(data, taxYear, instanceId, useScopedRoutes = false)
 
   def buildSingleYearViewModel(
     data: SubmittedReturnsData,
     taxYear: String,
     instanceId: String,
-    scopedInstanceId: Option[String]
-  )(implicit lang: Lang): Option[SubmittedReturnsPageViewModel] =
+    useScopedRoutes: Boolean
+  )(implicit lang: Lang): Option[SubmittedReturnsPageViewModel] = {
+    val scopedInstanceId = Option.when(useScopedRoutes)(instanceId)
     taxYear.toIntOption.map { taxYearInt =>
       val taxYearSections = buildTaxYearSections(data, SingleYear, instanceId, scopedInstanceId)
 
@@ -89,6 +92,7 @@ class SubmittedReturnsService @Inject() (
         instanceId = scopedInstanceId
       )
     }
+  }
 
   def createAmendmentHandoff(
     data: SubmittedReturnsData,

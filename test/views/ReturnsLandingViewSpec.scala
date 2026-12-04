@@ -31,7 +31,7 @@ class ReturnsLandingViewSpec extends SpecBase {
   "ReturnsLandingView" - {
     "must render the page with the correct html elements" in new Setup {
       val html: HtmlFormat.Appendable =
-        view(contractorName, standardReturnLink, nilReturnLink, returnToHomeLink, cisAccountUrl, instanceId)
+        view(contractorName, standardReturnLink, nilReturnLink, returnToHomeLink, instanceId)
       val doc: Document               = Jsoup.parse(html.body)
 
       doc.title             must include(messages("returnsLanding.title"))
@@ -50,6 +50,26 @@ class ReturnsLandingViewSpec extends SpecBase {
       doc.getElementsByClass("govuk-link").text must include(messages("returnsLanding.aside.link1"))
       doc.getElementsByClass("govuk-link").text must include(messages("returnsLanding.aside.link2"))
     }
+
+    "use the scoped submitted-return route when multi-tab is enabled" in new Setup {
+      val doc = renderWithMultiTabEnabled(true)
+
+      doc
+        .select(
+          s"a[href='${controllers.history.routes.SubmittedReturnsChooseTaxYearController.onPageLoadForInstance(instanceId).url}']"
+        )
+        .size mustBe 1
+    }
+
+    "use the legacy submitted-return route when multi-tab is disabled" in new Setup {
+      val doc = renderWithMultiTabEnabled(false)
+
+      doc
+        .select(
+          s"a[href='${controllers.history.routes.SubmittedReturnsChooseTaxYearController.onPageLoad().url}']"
+        )
+        .size mustBe 1
+    }
   }
 
   trait Setup {
@@ -67,7 +87,26 @@ class ReturnsLandingViewSpec extends SpecBase {
     val standardReturnLink: String                = appConfig.fileStandardReturnUrl
     val nilReturnLink: String                     = appConfig.fileNilReturnUrl
     val returnToHomeLink                          = "/example"
-    val cisAccountUrl                             = "/manage-example"
     val instanceId                                = "instance-123"
+
+    def renderWithMultiTabEnabled(enabled: Boolean): Document = {
+      val configuredApp      = applicationBuilder()
+        .configure("features.multi-tab-enabled" -> enabled)
+        .build()
+      val configuredView     = configuredApp.injector.instanceOf[ReturnsLandingView]
+      val configuredConfig   = configuredApp.injector.instanceOf[FrontendAppConfig]
+      val configuredMessages = play.api.i18n.MessagesImpl(
+        play.api.i18n.Lang.defaultLang,
+        configuredApp.injector.instanceOf[play.api.i18n.MessagesApi]
+      )
+
+      Jsoup.parse(
+        configuredView(contractorName, standardReturnLink, nilReturnLink, returnToHomeLink, instanceId)(
+          FakeRequest(),
+          configuredConfig,
+          configuredMessages
+        ).body
+      )
+    }
   }
 }

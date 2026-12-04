@@ -179,7 +179,7 @@ class SubmittedReturnsServiceSpec extends SpecBase with MockitoSugar {
           .buildAllYearsViewModel(
             data(Seq(monthly), Seq(submitted)),
             scopedInstanceId,
-            Some(scopedInstanceId)
+            useScopedRoutes = true
           )(Lang("en"))
           .value
           .taxYears
