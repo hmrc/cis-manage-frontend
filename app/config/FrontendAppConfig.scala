@@ -171,11 +171,18 @@ class FrontendAppConfig @Inject() (configuration: Configuration) {
   def authoriseClientRequestUrl(agentCode: String): String =
     s"$portalAccountBaseUrl${authoriseClientRequestPath.replace("{agentCode}", agentCode)}"
 
+  // Tax office numbers are always 3 digits, but upstream data can drop leading zeros (e.g. "068" -> "68").
+  private def padTaxOfficeNumber(taxOfficeNumber: String): String = {
+    val trimmed = taxOfficeNumber.trim
+    if (trimmed.nonEmpty && trimmed.length < 3 && trimmed.forall(_.isDigit)) trimmed.reverse.padTo(3, '0').reverse
+    else trimmed
+  }
+
   def cisOrgAppealUrl(taxOfficeNumber: String, taxOfficeReference: String): String =
-    s"$pasBaseUrl${cisOrgAppealPath.replace("{taxOfficeNumber}", taxOfficeNumber).replace("{taxOfficeReference}", taxOfficeReference)}"
+    s"$pasBaseUrl${cisOrgAppealPath.replace("{taxOfficeNumber}", padTaxOfficeNumber(taxOfficeNumber)).replace("{taxOfficeReference}", taxOfficeReference)}"
 
   def cisOrgGenericNoticesUrl(taxOfficeNumber: String, taxOfficeReference: String): String =
-    s"$noticeViewerBaseUrl${cisOrgGenericNoticesPath.replace("{taxOfficeNumber}", taxOfficeNumber).replace("{taxOfficeReference}", taxOfficeReference)}"
+    s"$noticeViewerBaseUrl${cisOrgGenericNoticesPath.replace("{taxOfficeNumber}", padTaxOfficeNumber(taxOfficeNumber)).replace("{taxOfficeReference}", taxOfficeReference)}"
 
   lazy val cisTypeOfSubcontractorUrl: String        =
     s"$cisContractorFrontendBaseUrl${configuration.get[String]("urls.addSubcontractor")}"
