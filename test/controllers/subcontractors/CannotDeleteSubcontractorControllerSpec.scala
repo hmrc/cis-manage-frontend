@@ -19,9 +19,10 @@ package controllers.subcontractors
 import base.SpecBase
 import controllers.routes
 import models.NormalMode
+import models.response.GetSubcontractorListResponse
 import models.subcontractors.DeleteSubcontractorJourneyData
 import pages.CisIdPage
-import pages.subcontractors.DeleteSubcontractorJourneyPage
+import pages.subcontractors.{DeleteSubcontractorJourneyPage, SubcontractorListPage}
 import play.api.test.FakeRequest
 import play.api.test.Helpers.*
 import views.html.subcontractors.CannotDeleteSubcontractorView
@@ -29,6 +30,21 @@ import views.html.subcontractors.CannotDeleteSubcontractorView
 class CannotDeleteSubcontractorControllerSpec extends SpecBase {
 
   private val subcontractorName = "Gamma Builders"
+  private val instanceId        = "1"
+  private val otherInstanceId   = "2"
+  private val subbieResourceRef = 10L
+
+  private val journeyData =
+    DeleteSubcontractorJourneyData(
+      subcontractorName = subcontractorName,
+      subbieResourceRef = subbieResourceRef,
+      subcontractorCanBeDeleted = false
+    )
+
+  private lazy val scopedRouteUrl =
+    controllers.subcontractors.routes.CannotDeleteSubcontractorController
+      .onPageLoadForInstance(instanceId, subbieResourceRef)
+      .url
 
   "CannotDeleteSubcontractorController" - {
 
@@ -152,6 +168,149 @@ class CannotDeleteSubcontractorControllerSpec extends SpecBase {
 
         redirectLocation(result).value mustEqual
           routes.JourneyRecoveryController.onPageLoad().url
+      }
+    }
+
+    "scoped cannot delete subcontractor journey" - {
+
+      val otherJourney =
+        journeyData.copy(subcontractorName = "Other Contractor Builders")
+
+      val userAnswersWithOtherJourneys =
+        emptyUserAnswers
+          .set(CisIdPage, otherInstanceId)
+          .success
+          .value
+          .set(DeleteSubcontractorJourneyPage, otherJourney)
+          .success
+          .value
+          .set(DeleteSubcontractorJourneyPage(otherInstanceId, subbieResourceRef), otherJourney)
+          .success
+          .value
+
+      val userAnswersWithScopedJourney =
+        userAnswersWithOtherJourneys
+          .set(DeleteSubcontractorJourneyPage(instanceId, subbieResourceRef), journeyData)
+          .success
+          .value
+
+      "must return OK with the correct scoped subcontractor name and list URL" in {
+
+        val userAnswers =
+          userAnswersWithScopedJourney
+            .set(SubcontractorListPage(instanceId), GetSubcontractorListResponse(Seq.empty))
+            .success
+            .value
+
+        val application =
+          applicationBuilder(userAnswers = Some(userAnswers), isAgent = true).build()
+
+        running(application) {
+
+          val request = FakeRequest(GET, scopedRouteUrl)
+          val result  = route(application, request).value
+          val view    = application.injector.instanceOf[CannotDeleteSubcontractorView]
+
+          val subcontractorsPageUrl =
+            controllers.subcontractors.routes.SubcontractorsListController
+              .onPageLoadForInstance(instanceId, NormalMode)
+              .url
+
+          status(result) mustEqual OK
+
+          contentAsString(result) mustEqual
+            view(subcontractorName, subcontractorsPageUrl)(
+              viewRequest(request, isAgent = true),
+              messages(application)
+            ).toString
+        }
+      }
+
+      "must use the scoped list retrieval URL when the scoped list is missing" in {
+
+        val userAnswers =
+          emptyUserAnswers
+            .set(DeleteSubcontractorJourneyPage(instanceId, subbieResourceRef), journeyData)
+            .success
+            .value
+
+        val application =
+          applicationBuilder(userAnswers = Some(userAnswers), isAgent = true).build()
+
+        running(application) {
+
+          val request = FakeRequest(GET, scopedRouteUrl)
+          val result  = route(application, request).value
+          val view    = application.injector.instanceOf[CannotDeleteSubcontractorView]
+
+          val subcontractorsPageUrl =
+            controllers.subcontractors.routes.GetSubcontractorListController
+              .onPageLoadForInstance(instanceId)
+              .url
+
+          status(result) mustEqual OK
+
+          contentAsString(result) mustEqual
+            view(subcontractorName, subcontractorsPageUrl)(
+              viewRequest(request, isAgent = true),
+              messages(application)
+            ).toString
+        }
+      }
+
+      "must redirect to Journey Recovery when scoped journey data is missing or invalid" in {
+
+        val invalidUserAnswers =
+          userAnswersWithScopedJourney
+            .set(
+              DeleteSubcontractorJourneyPage(instanceId, subbieResourceRef),
+              journeyData.copy(subbieResourceRef = 20L)
+            )
+            .success
+            .value
+
+        Seq(userAnswersWithOtherJourneys, invalidUserAnswers).foreach { userAnswers =>
+
+          val application =
+            applicationBuilder(userAnswers = Some(userAnswers), isAgent = true).build()
+
+          running(application) {
+
+            val result =
+              route(application, FakeRequest(GET, scopedRouteUrl)).value
+
+            status(result) mustEqual SEE_OTHER
+
+            redirectLocation(result).value mustEqual
+              routes.JourneyRecoveryController.onPageLoad().url
+          }
+        }
+      }
+
+      "must redirect to Journey Recovery when the scoped subcontractor can be deleted" in {
+
+        val userAnswers =
+          userAnswersWithScopedJourney
+            .set(
+              DeleteSubcontractorJourneyPage(instanceId, subbieResourceRef),
+              journeyData.copy(subcontractorCanBeDeleted = true)
+            )
+            .success
+            .value
+
+        val application =
+          applicationBuilder(userAnswers = Some(userAnswers), isAgent = true).build()
+
+        running(application) {
+
+          val result =
+            route(application, FakeRequest(GET, scopedRouteUrl)).value
+
+          status(result) mustEqual SEE_OTHER
+
+          redirectLocation(result).value mustEqual
+            routes.JourneyRecoveryController.onPageLoad().url
+        }
       }
     }
   }
