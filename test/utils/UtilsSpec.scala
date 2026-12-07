@@ -47,5 +47,10 @@ class UtilsSpec extends SpecBase {
     "should return an empty sequence for empty input" in {
       Utils.sortByName(Seq.empty[String])(identity) mustBe Seq.empty
     }
+
+    "should sort accented names alongside their base letter rather than after Z" in {
+      Utils.sortByName(Seq("Zane Ltd", "Édith Co", "Adams"))(identity) mustBe
+        Seq("Adams", "Édith Co", "Zane Ltd")
+    }
   }
 }
