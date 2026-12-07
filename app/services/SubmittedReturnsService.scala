@@ -167,7 +167,7 @@ class SubmittedReturnsService @Inject() (
         data.monthlyReturnItems.flatMap(_.totalDeducted).map(_.replace(",", "")).map(BigDecimal(_)).sum
       )
     val subcontractors       =
-      data.monthlyReturnItems.map { item =>
+      Utils.sortByName(data.monthlyReturnItems.map { item =>
         SubcontractorPayment(
           name = item.subcontractorName.getOrElse(""),
           verificationNumber = item.verificationNumber.getOrElse(""),
@@ -175,7 +175,7 @@ class SubmittedReturnsService @Inject() (
           costOfMaterials = Utils.formatCurrency(Utils.toBigDecimal(item.costOfMaterials)),
           taxDeducted = Utils.formatCurrency(Utils.toBigDecimal(item.totalDeducted))
         )
-      }
+      })(_.name)
 
     SubmittedReturnPrintViewModel(
       monthYear = Utils.monthYear(data.taxYear, data.taxMonth, langCode),
@@ -509,7 +509,7 @@ class SubmittedReturnsService @Inject() (
         messagesApi("submissionConfirmation.submittedOn.value", time, date)(lang)
       }
 
-    val items = response.monthlyReturnItems.map { item =>
+    val items = Utils.sortByName(response.monthlyReturnItems.map { item =>
       SubcontractorPayment(
         name = item.subcontractorName.getOrElse(""),
         verificationNumber = item.verificationNumber.getOrElse(""),
@@ -517,7 +517,7 @@ class SubmittedReturnsService @Inject() (
         costOfMaterials = Utils.formatCurrency(Utils.toBigDecimal(item.costOfMaterials)),
         taxDeducted = Utils.formatCurrency(Utils.toBigDecimal(item.totalDeducted))
       )
-    }
+    })(_.name)
 
     SubmissionReceiptViewModel(
       contractorName = scheme.flatMap(_.name).getOrElse(""),
