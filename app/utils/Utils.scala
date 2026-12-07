@@ -18,12 +18,26 @@ package utils
 
 import play.api.i18n.Lang
 
+import java.text.Collator
 import java.time.Month
 import java.time.format.TextStyle
 import java.util.Locale
 
 object Utils {
   val emptyString: String = ""
+
+  def sortByName[A](items: Seq[A])(name: A => String): Seq[A] = {
+    val collator = Collator.getInstance(Locale.UK)
+    collator.setStrength(Collator.SECONDARY)
+    items.sortWith { (a, b) =>
+      val (na, nb) = (name(a).trim, name(b).trim)
+      if (na.isEmpty != nb.isEmpty) {
+        nb.isEmpty
+      } else {
+        collator.compare(na, nb) < 0
+      }
+    }
+  }
 
   def monthName(taxMonth: Int, locale: Locale): String =
     Month.of(taxMonth).getDisplayName(TextStyle.FULL, locale)
