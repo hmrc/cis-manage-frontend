@@ -78,6 +78,13 @@ class FrontendAppConfigSpec extends SpecBase {
       appConfig.cisOrgAppealUrl(taxOfficeNumber = "163", taxOfficeReference = "AB0063") mustBe
         "http://localhost:8081/pas/cis/org/163/AB0063/appeal"
     }
+
+    "must left-pad a tax office number that has lost its leading zeros" in new Setup {
+      appConfig.cisOrgAppealUrl(taxOfficeNumber = "68", taxOfficeReference = "RZ87245") mustBe
+        "http://localhost:8081/pas/cis/org/068/RZ87245/appeal"
+      appConfig.cisOrgAppealUrl(taxOfficeNumber = "5", taxOfficeReference = "RZ87245") mustBe
+        "http://localhost:8081/pas/cis/org/005/RZ87245/appeal"
+    }
   }
 
   "cisOrgGenericNoticesUrl" - {
@@ -85,6 +92,11 @@ class FrontendAppConfigSpec extends SpecBase {
     "must build the URL with tax office number and reference interpolated" in new Setup {
       appConfig.cisOrgGenericNoticesUrl(taxOfficeNumber = "163", taxOfficeReference = "AB0063") mustBe
         "http://localhost:8080/notice-view/cis/org/163/AB0063/generic-notices"
+    }
+
+    "must left-pad a tax office number that has lost its leading zeros" in new Setup {
+      appConfig.cisOrgGenericNoticesUrl(taxOfficeNumber = "68", taxOfficeReference = "RZ87245") mustBe
+        "http://localhost:8080/notice-view/cis/org/068/RZ87245/generic-notices"
     }
   }
 
