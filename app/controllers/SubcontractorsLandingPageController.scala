@@ -46,13 +46,13 @@ class SubcontractorsLandingPageController @Inject() (
             )
         }
 
-      Ok(
-        view(
-          cisAccountUrl,
+      val verificationHistoryUrl =
+        if appConfig.multiTabEnabled then
           controllers.verify.routes.VerificationHistorySelectTaxYearController
             .onPageLoadForInstance(instanceId)
             .url
-        )
-      )
+        else controllers.verify.routes.VerificationHistorySelectTaxYearController.onPageLoad().url
+
+      Ok(view(cisAccountUrl, verificationHistoryUrl))
     }
 }

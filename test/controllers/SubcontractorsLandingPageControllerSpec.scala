@@ -38,6 +38,8 @@ class SubcontractorsLandingPageControllerSpec extends UnitSpec {
 
   when(appConfig.constructionIndustryOrgAccountUrl)
     .thenReturn(cisAccountUrl)
+  when(appConfig.multiTabEnabled)
+    .thenReturn(true)
 
   when(
     stubView.apply(
