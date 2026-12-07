@@ -736,6 +736,46 @@ class SubmittedReturnsServiceSpec extends SpecBase with MockitoSugar {
       result.toOption.get.submittedAt.value should be("14:25 GMT on 13 September 2026")
     }
 
+    "getMonthlyReturnComplete must sort receipt items A-Z by name, ignoring case, with blank names last" in new Setup {
+      implicit val hc: HeaderCarrier = HeaderCarrier()
+      implicit val lang: Lang        = Lang("en")
+
+      def item(id: Long, name: Option[String]): CompleteMonthlyReturnItemData =
+        CompleteMonthlyReturnItemData(
+          100L,
+          id,
+          Some("1.00"),
+          Some("1.00"),
+          Some("1.00"),
+          Some(id),
+          name,
+          None
+        )
+
+      val response = MonthlyReturnCompleteResponse(
+        scheme = Seq(CompleteSchemeData(1, "INST001", "123P", "123", "ABC456", None, Some("Test Contractor"), None)),
+        monthlyReturn =
+          Seq(CompleteMonthlyReturnData(100L, 2024, 6, Some("N"), None, None, Some("SUBMITTED"), None, None, None)),
+        subcontractors = Seq.empty,
+        monthlyReturnItems = Seq(
+          item(1L, Some("Smith, John")),
+          item(2L, None),
+          item(3L, Some("adams, Zoe")),
+          item(4L, Some("Jones, Amy")),
+          item(5L, Some("Acme Ltd"))
+        ),
+        submission = Seq.empty
+      )
+
+      when(mockConnector.getMonthlyReturnComplete("INST001", 2024, 6, "N"))
+        .thenReturn(Future.successful(response))
+
+      val result = service.getMonthlyReturnComplete("INST001", 2024, 6, "N").futureValue
+
+      result.toOption.get.items.map(_.name) shouldBe
+        Seq("Acme Ltd", "adams, Zoe", "Jones, Amy", "Smith, John", "")
+    }
+
     "getMonthlyReturnComplete must identify nil returns correctly" in new Setup {
       implicit val hc: HeaderCarrier = HeaderCarrier()
       implicit val lang: Lang        = Lang("en")
