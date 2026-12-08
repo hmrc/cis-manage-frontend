@@ -220,6 +220,20 @@ class VerificationHistoryServiceSpec extends AnyFreeSpec with Matchers with Opti
         row.submissionReceiptLink.value must include("verificationBatchId=1")
       }
 
+      "must preserve the instance ID in request and receipt links for instance-scoped history" in {
+        val result = service.buildAllYearsViewModelForInstance(data, instanceId)(Lang("en"))
+
+        val rows = result.value.taxYears.head.rows
+        rows.head.verificationRequestLink mustEqual
+          controllers.verify.routes.VerificationRequestController
+            .onPageLoadForInstance(instanceId, 2L)
+            .url
+        rows(1).submissionReceiptLink.value mustEqual
+          controllers.verify.routes.SubcontractorSubmissionReceiptController
+            .onPageLoadForInstance(instanceId, 1L)
+            .url
+      }
+
       "must set submission receipt link to None when the status is 'SUBMITTED_NO_RECEIPT'" in {
         val result = service.buildAllYearsViewModel(data, instanceId)(Lang("en"))
 
@@ -257,6 +271,20 @@ class VerificationHistoryServiceSpec extends AnyFreeSpec with Matchers with Opti
         val result       = service.buildSingleYearViewModel(data, emptyTaxYear, instanceId)(Lang("en"))
 
         result mustBe None
+      }
+
+      "must preserve the instance ID in request and receipt links for an instance-scoped tax year" in {
+        val result = service.buildSingleYearViewModelForInstance(data, 2026, instanceId)(Lang("en"))
+
+        val rows = result.value.taxYears.head.rows
+        rows.head.verificationRequestLink mustEqual
+          controllers.verify.routes.VerificationRequestController
+            .onPageLoadForInstance(instanceId, 2L)
+            .url
+        rows(1).submissionReceiptLink.value mustEqual
+          controllers.verify.routes.SubcontractorSubmissionReceiptController
+            .onPageLoadForInstance(instanceId, 1L)
+            .url
       }
     }
 

@@ -80,6 +80,15 @@ class VerificationHistorySelectTaxYearViewSpec extends SpecBase {
 
       doc.select(".govuk-error-summary").size() mustBe 1
     }
+
+    "must submit to the instance-scoped route when an instance ID is supplied" in new Setup {
+      val doc = Jsoup.parse(view(form, taxYears, Some("123456")).toString)
+
+      doc.select("form").attr("action") mustEqual
+        controllers.verify.routes.VerificationHistorySelectTaxYearController
+          .onSubmitForInstance("123456")
+          .url
+    }
   }
 
   trait Setup {

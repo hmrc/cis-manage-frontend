@@ -43,8 +43,21 @@ class VerificationHistoryService @Inject() () {
   def buildAllYearsViewModel(
     data: VerificationHistoryData,
     instanceId: String
+  )(implicit lang: Lang): Option[VerificationHistoryPageViewModel] =
+    buildAllYearsViewModel(data, instanceId, useInstanceRoutes = false)
+
+  def buildAllYearsViewModelForInstance(
+    data: VerificationHistoryData,
+    instanceId: String
+  )(implicit lang: Lang): Option[VerificationHistoryPageViewModel] =
+    buildAllYearsViewModel(data, instanceId, useInstanceRoutes = true)
+
+  private def buildAllYearsViewModel(
+    data: VerificationHistoryData,
+    instanceId: String,
+    useInstanceRoutes: Boolean
   )(implicit lang: Lang): Option[VerificationHistoryPageViewModel] = {
-    val taxYearSections = buildTaxYearSections(data)
+    val taxYearSections = buildTaxYearSections(data, instanceId, useInstanceRoutes)
     if (taxYearSections.isEmpty) None
     else {
       Some(
@@ -62,7 +75,22 @@ class VerificationHistoryService @Inject() () {
     taxYearStart: Int,
     instanceId: String
   )(implicit lang: Lang): Option[VerificationHistoryPageViewModel] =
-    val taxYearSections = buildTaxYearSections(data).filter(_.fromYear == taxYearStart)
+    buildSingleYearViewModel(data, taxYearStart, instanceId, useInstanceRoutes = false)
+
+  def buildSingleYearViewModelForInstance(
+    data: VerificationHistoryData,
+    taxYearStart: Int,
+    instanceId: String
+  )(implicit lang: Lang): Option[VerificationHistoryPageViewModel] =
+    buildSingleYearViewModel(data, taxYearStart, instanceId, useInstanceRoutes = true)
+
+  private def buildSingleYearViewModel(
+    data: VerificationHistoryData,
+    taxYearStart: Int,
+    instanceId: String,
+    useInstanceRoutes: Boolean
+  )(implicit lang: Lang): Option[VerificationHistoryPageViewModel] =
+    val taxYearSections = buildTaxYearSections(data, instanceId, useInstanceRoutes).filter(_.fromYear == taxYearStart)
     if (taxYearSections.isEmpty) None
     else {
       Some(
@@ -115,13 +143,15 @@ class VerificationHistoryService @Inject() () {
       }
 
   private def buildTaxYearSections(
-    data: VerificationHistoryData
+    data: VerificationHistoryData,
+    instanceId: String,
+    useInstanceRoutes: Boolean
   )(implicit lang: Lang): Seq[VerificationTaxYearViewModel] = {
     val rowsWithTaxYear = data.verificationRequests
       .sortBy(_.dateSubmitted)(Ordering[java.time.LocalDate].reverse)
       .map { request =>
         val fromYear = request.taxYear
-        fromYear -> toRowViewModel(request)
+        fromYear -> toRowViewModel(request, instanceId, useInstanceRoutes)
       }
 
     rowsWithTaxYear
@@ -138,15 +168,26 @@ class VerificationHistoryService @Inject() () {
   }
 
   private def toRowViewModel(
-    request: VerificationRequestData
+    request: VerificationRequestData,
+    instanceId: String,
+    useInstanceRoutes: Boolean
   )(implicit lang: Lang): VerificationHistoryRowViewModel =
     VerificationHistoryRowViewModel(
       verificationNumber = request.verificationNumber,
       dateSubmitted = request.dateSubmitted.format(DateTimeFormats.shortDateFormat()),
       verificationRequestLink =
-        controllers.verify.routes.VerificationRequestController.onPageLoad(request.verificationBatchId).url,
+        if useInstanceRoutes then
+          controllers.verify.routes.VerificationRequestController
+            .onPageLoadForInstance(instanceId, request.verificationBatchId)
+            .url
+        else controllers.verify.routes.VerificationRequestController.onPageLoad(request.verificationBatchId).url,
       submissionReceiptLink = Option.when(request.status != "SUBMITTED_NO_RECEIPT") {
-        controllers.verify.routes.SubcontractorSubmissionReceiptController.onPageLoad(request.verificationBatchId).url
+        if useInstanceRoutes then
+          controllers.verify.routes.SubcontractorSubmissionReceiptController
+            .onPageLoadForInstance(instanceId, request.verificationBatchId)
+            .url
+        else
+          controllers.verify.routes.SubcontractorSubmissionReceiptController.onPageLoad(request.verificationBatchId).url
       }
     )
 

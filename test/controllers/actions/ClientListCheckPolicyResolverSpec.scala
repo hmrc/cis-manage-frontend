@@ -180,5 +180,23 @@ class ClientListCheckPolicyResolverSpec extends SpecBase {
         resolver.resolve(scopedRoute) mustBe Exempt
       }
     }
+
+    "must use the route-specific scheme check for instance-scoped verification routes" in {
+      val scopedRoutes = Seq(
+        "controllers.verify.VerificationHistoryController"              -> "onPageLoadForInstance",
+        "controllers.verify.VerificationHistorySelectTaxYearController" -> "onPageLoadForInstance",
+        "controllers.verify.VerificationRequestController"              -> "onPageLoadForInstance",
+        "controllers.verify.SubcontractorSubmissionReceiptController"   -> "onPageLoadForInstance"
+      )
+
+      scopedRoutes.foreach { case (controller, action) =>
+        val scopedRoute = request("GET", controller, action)
+
+        withClue(s"$controller.$action: ") {
+          resolver.resolve(scopedRoute) mustBe GroupA
+          resolver.shouldRunCentralHasClient(scopedRoute) mustBe false
+        }
+      }
+    }
   }
 }

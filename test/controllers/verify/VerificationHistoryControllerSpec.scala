@@ -34,6 +34,8 @@ import scala.concurrent.Future
 class VerificationHistoryControllerSpec extends UnitSpec {
   import play.twirl.api.Html
 
+  private val scopedInstanceId = "123456"
+
   private def verificationRequestData(
     verificationNumber: String,
     dateSubmitted: LocalDate,
@@ -94,6 +96,13 @@ class VerificationHistoryControllerSpec extends UnitSpec {
 
     def mockAllYearsViewModelReturns(model: Option[VerificationHistoryPageViewModel]): Unit =
       when(mockVerificationHistoryService.buildAllYearsViewModel(any, any)(any)) thenReturn model
+
+    def mockSingleYearInstanceViewModelReturns(model: Option[VerificationHistoryPageViewModel]): Unit =
+      when(mockVerificationHistoryService.buildSingleYearViewModelForInstance(any, any, any)(any[Lang]())) thenReturn
+        model
+
+    def mockAllYearsInstanceViewModelReturns(model: Option[VerificationHistoryPageViewModel]): Unit =
+      when(mockVerificationHistoryService.buildAllYearsViewModelForInstance(any, any)(any[Lang]())) thenReturn model
 
     val stubHistoryView: VerificationHistoryView = mock[VerificationHistoryView]
     val stubHistoryContent                       = "Here is your Verification History"
@@ -166,6 +175,7 @@ class VerificationHistoryControllerSpec extends UnitSpec {
         )
         verifyNoMoreInteractions(mockVerificationService, mockVerificationHistoryService)
       }
+
     }
 
     "return 303 SEE_OTHER when" - {
@@ -218,6 +228,38 @@ class VerificationHistoryControllerSpec extends UnitSpec {
         mockVerify(mockVerificationService).getSubmittedVerifications(eqTo(cisId))(any)
         mockVerify(mockVerificationHistoryService)
           .buildSingleYearViewModel(eqTo(verificationHistoryData), eqTo(givenTaxYear.startYear), eqTo(cisId))(any)
+        verifyNoMoreInteractions(mockVerificationService, mockVerificationHistoryService)
+      }
+    }
+
+    "onPageLoadForInstance must" - {
+      "retrieve all years using the supplied instance ID and build scoped links" in new Setup {
+        mockControllerComponents.setUserAnswers(Some(userAnswersWithCisId))
+        mockVerificationServiceReturnsData()
+        mockAllYearsInstanceViewModelReturns(Some(viewModel))
+
+        val result = controllerUnderTest.onPageLoadForInstance(scopedInstanceId, AllTaxYears.toPath)(FakeRequest())
+
+        status(result) mustEqual OK
+        contentAsString(result) mustEqual stubHistoryContent
+        mockVerify(mockVerificationService).getSubmittedVerifications(eqTo(scopedInstanceId))(any)
+        mockVerify(mockVerificationHistoryService)
+          .buildAllYearsViewModelForInstance(eqTo(verificationHistoryData), eqTo(scopedInstanceId))(any)
+        verifyNoMoreInteractions(mockVerificationService, mockVerificationHistoryService)
+      }
+
+      "retrieve a selected year using the supplied instance ID" in new Setup {
+        mockControllerComponents.setUserAnswers(Some(userAnswersWithCisId))
+        mockVerificationServiceReturnsData()
+        mockSingleYearInstanceViewModelReturns(Some(viewModel))
+
+        val result = controllerUnderTest.onPageLoadForInstance(scopedInstanceId, TaxYear(2026).toPath)(FakeRequest())
+
+        status(result) mustEqual OK
+        contentAsString(result) mustEqual stubHistoryContent
+        mockVerify(mockVerificationService).getSubmittedVerifications(eqTo(scopedInstanceId))(any)
+        mockVerify(mockVerificationHistoryService)
+          .buildSingleYearViewModelForInstance(eqTo(verificationHistoryData), eqTo(2026), eqTo(scopedInstanceId))(any)
         verifyNoMoreInteractions(mockVerificationService, mockVerificationHistoryService)
       }
     }

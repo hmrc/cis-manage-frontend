@@ -32,6 +32,8 @@ import scala.concurrent.Future
 class VerificationRequestControllerSpec extends UnitSpec {
   import play.twirl.api.Html
 
+  private val scopedInstanceId = "123456"
+
   private val verificationNumber  = "V0004528765"
   private val verificationBatchId = 1L
 
@@ -125,6 +127,27 @@ class VerificationRequestControllerSpec extends UnitSpec {
       mockVerify(mockVerificationService).getSubmittedVerifications(eqTo(cisId))(any)
       mockVerify(mockVerificationHistoryService)
         .buildVerificationRequestViewModel(eqTo(verificationHistoryData), eqTo(verificationBatchId), eqTo(cisId))(any)
+    }
+
+    "use the explicitly supplied and authorised instance ID" in new Setup {
+      mockControllerComponents.setUserAnswers(Some(userAnswersWithCisId))
+      when(mockVerificationService.getSubmittedVerifications(any)(any)) thenReturn
+        Future.successful(verificationHistoryData)
+      when(mockVerificationHistoryService.buildVerificationRequestViewModel(any, any, any)(any)) thenReturn Some(
+        viewModel
+      )
+
+      val result = controllerUnderTest.onPageLoadForInstance(scopedInstanceId, verificationBatchId)(FakeRequest())
+
+      status(result) mustEqual OK
+      contentAsString(result) mustEqual stubContent
+      mockVerify(mockVerificationService).getSubmittedVerifications(eqTo(scopedInstanceId))(any)
+      mockVerify(mockVerificationHistoryService)
+        .buildVerificationRequestViewModel(
+          eqTo(verificationHistoryData),
+          eqTo(verificationBatchId),
+          eqTo(scopedInstanceId)
+        )(any)
     }
 
     "redirect when CisIdPage is missing" in new Setup {

@@ -174,13 +174,18 @@ GET   /no-incomplete-returns  controllers.history.NoIncompleteReturnsController.
 
 # Verify
 GET   /verify/verification-request        controllers.verify.VerificationRequestController.onPageLoad(verificationBatchId: Long)
+GET   /verify/verification-request/:instanceId  controllers.verify.VerificationRequestController.onPageLoadForInstance(instanceId: String, verificationBatchId: Long)
 
 GET   /verify/history/submission-receipt  controllers.verify.SubcontractorSubmissionReceiptController.onPageLoad(verificationBatchId: Long)
+GET   /verify/history/submission-receipt/:instanceId  controllers.verify.SubcontractorSubmissionReceiptController.onPageLoadForInstance(instanceId: String, verificationBatchId: Long)
 
 GET   /verify/history/select-tax-year     controllers.verify.VerificationHistorySelectTaxYearController.onPageLoad()
 POST  /verify/history/select-tax-year     controllers.verify.VerificationHistorySelectTaxYearController.onSubmit()
+GET   /verify/history/select-tax-year/:instanceId     controllers.verify.VerificationHistorySelectTaxYearController.onPageLoadForInstance(instanceId: String)
+POST  /verify/history/select-tax-year/:instanceId     controllers.verify.VerificationHistorySelectTaxYearController.onSubmitForInstance(instanceId: String)
 
 GET   /verify/history/:selection          controllers.verify.VerificationHistoryController.onPageLoad(selection: String)
+GET   /verify/history/:selection/:instanceId controllers.verify.VerificationHistoryController.onPageLoadForInstance(instanceId: String, selection: String)
 
 # Client Details
 GET   /client-details/manage-client-details/:uniqueId  controllers.clientdetails.ManageClientDetailsController.onPageLoad(uniqueId: String)

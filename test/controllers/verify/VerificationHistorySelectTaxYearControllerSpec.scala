@@ -34,6 +34,8 @@ class VerificationHistorySelectTaxYearControllerSpec extends UnitSpec with Befor
   import org.mockito.Mockito.{clearInvocations, verify, verifyNoMoreInteractions, when}
   import play.twirl.api.Html
 
+  private val scopedInstanceId = "123456"
+
   private def verificationRequestData(
     verificationNumber: String,
     dateSubmitted: LocalDate,
@@ -69,7 +71,7 @@ class VerificationHistorySelectTaxYearControllerSpec extends UnitSpec with Befor
   private val givenViewContent               = "Hello, world!"
   private val mockNoHistoryView              = mock[NoVerificationHistoryView]
 
-  when(mockView(any, any)(any, any)) thenReturn Html(givenViewContent)
+  when(mockView(any, any, any)(any, any)) thenReturn Html(givenViewContent)
   when(mockNoHistoryView(any)(any, any)) thenReturn Html(givenViewContent)
 
   when(mockVerificationService.refreshSubmittedVerifications(any)(any)) thenReturn
@@ -136,6 +138,18 @@ class VerificationHistorySelectTaxYearControllerSpec extends UnitSpec with Befor
       verify(mockVerificationService).refreshSubmittedVerifications(eqTo(cisId))(any)
     }
 
+    "must load tax years for the explicitly supplied instance ID" in {
+      val givenTaxYears = Seq(TaxYearPeriod(2025), TaxYearPeriod(2026))
+      mockControllerComponents.setUserAnswers(Some(userAnswersWithCisId))
+      mockVerificationTaxYears(givenTaxYears)
+
+      val result = controllerUnderTest.onPageLoadForInstance(scopedInstanceId)(FakeRequest())
+
+      status(result) mustEqual OK
+      verify(mockVerificationService).refreshSubmittedVerifications(eqTo(scopedInstanceId))(any)
+      verify(mockView).apply(any, eqTo(givenTaxYears), eqTo(Some(scopedInstanceId)))(any, any)
+    }
+
     "must redirect to Journey Recovery when no user answers exist and form submitted" in {
       mockControllerComponents.setUserAnswers(None)
 
@@ -165,6 +179,19 @@ class VerificationHistorySelectTaxYearControllerSpec extends UnitSpec with Befor
 
       status(result) mustEqual SEE_OTHER
       redirectLocation(result).value mustEqual routes.VerificationHistoryController.onPageLoad(TaxYear(2026).toPath).url
+    }
+
+    "must submit tax year selection using the explicitly supplied instance ID" in {
+      mockControllerComponents.setUserAnswers(Some(userAnswersWithCisId))
+      mockVerificationTaxYears(Seq(TaxYearPeriod(2026)))
+
+      val request = FakeRequest().withFormUrlEncodedBody("value" -> "2026")
+      val result  = controllerUnderTest.onSubmitForInstance(scopedInstanceId)(request)
+
+      status(result) mustBe SEE_OTHER
+      redirectLocation(result).value mustEqual
+        routes.VerificationHistoryController.onPageLoadForInstance(scopedInstanceId, TaxYear(2026).toPath).url
+      verify(mockVerificationService).getSubmittedVerifications(eqTo(scopedInstanceId))(any)
     }
 
     "must return BAD_REQUEST when invalid data is submitted" in {
