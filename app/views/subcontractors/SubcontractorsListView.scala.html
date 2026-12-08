@@ -42,7 +42,31 @@
 )
 
 @(form: Form[_], mode: Mode, rows: Seq[SubcontractorsListRow], paginationViewModel: PaginationViewModel, page: Int, totalPages: Int, startIndex: Int, totalCount: Int, instanceId: String,
-searchTerm: String, verificationStatus: String, taxTreatment: String, sortBy: String, sortOrder: String)(implicit request: Request[_], messages: Messages)
+searchTerm: String, verificationStatus: String, taxTreatment: String, sortBy: String, sortOrder: String, useScopedRoutes: Boolean)(implicit request: Request[_], messages: Messages)
+
+@listPageUrl = @{
+    if (useScopedRoutes) {
+        controllers.subcontractors.routes.SubcontractorsListController.onPageLoadForInstance(instanceId, mode).url
+    } else {
+        controllers.subcontractors.routes.SubcontractorsListController.onPageLoad(instanceId, mode).url
+    }
+}
+
+@submitCall = @{
+    if (useScopedRoutes) {
+        controllers.subcontractors.routes.SubcontractorsListController.onSubmitForInstance(instanceId, mode, page)
+    } else {
+        controllers.subcontractors.routes.SubcontractorsListController.onSubmit(instanceId, mode, page)
+    }
+}
+
+@deleteUrl(subbieResourceRef: Long) = @{
+    if (useScopedRoutes) {
+        controllers.subcontractors.routes.GetSubcontractorForDeleteController.onPageLoadForInstance(instanceId, subbieResourceRef).url
+    } else {
+        controllers.subcontractors.routes.GetSubcontractorForDeleteController.onPageLoad(subbieResourceRef).url
+    }
+}
 
 @css = {
         <link href='@controllers.routes.Assets.versioned("stylesheets/moj-frontend.min.css")'
@@ -78,7 +102,7 @@ searchTerm: String, verificationStatus: String, taxTreatment: String, sortBy: St
         additionalScripts = Some(scripts)
 ) {
 
-    @formHelper(action = controllers.subcontractors.routes.SubcontractorsListController.onSubmit(instanceId, mode, page)) {
+    @formHelper(action = submitCall) {
 
 
         <input type="hidden" name="sortBy" value="@sortBy">
@@ -192,7 +216,7 @@ searchTerm: String, verificationStatus: String, taxTreatment: String, sortBy: St
                )
                 @link(
                 linkTextKey = "subcontractors.subcontractorsList.clearFilters",
-                linkUrl = controllers.subcontractors.routes.SubcontractorsListController.onPageLoad(instanceId, mode).url
+                linkUrl = listPageUrl
                 )
 
             </div>
@@ -313,7 +337,7 @@ searchTerm: String, verificationStatus: String, taxTreatment: String, sortBy: St
                     HtmlContent(
                       link(
                         linkTextKey = "subcontractors.subcontractorsList.delete",
-                        linkUrl = controllers.subcontractors.routes.GetSubcontractorForDeleteController.onPageLoad(row.subbieResourceRef).url,
+                        linkUrl = deleteUrl(row.subbieResourceRef),
                         paragraphWrapped = false,
                         visuallyHiddenText = Some(row.name)
                       ).body
@@ -325,7 +349,7 @@ searchTerm: String, verificationStatus: String, taxTreatment: String, sortBy: St
                 attributes = Map(
                 "id" -> "subcontractors-table",
                 "data-module" -> "moj-sortable-table",
-                "data-sort-url" -> controllers.subcontractors.routes.SubcontractorsListController.onPageLoad(instanceId, mode).url
+                "data-sort-url" -> listPageUrl
                 )
                 )
              )

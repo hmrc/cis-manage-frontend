@@ -20,7 +20,7 @@ import controllers.actions.*
 import forms.subcontractors.DeleteSubcontractorYesNoFormProvider
 import models.Mode
 import models.audit.DeleteSubcontractorAuditEventModel
-import models.requests.CisIdDataRequest
+import models.requests.*
 import pages.subcontractors.{DeleteSubcontractorJourneyPage, DeleteSubcontractorYesNoPage, DeletedSubcontractorPage, SubcontractorListPage}
 import play.api.Logging
 import play.api.data.Form
@@ -28,6 +28,7 @@ import play.api.i18n.{I18nSupport, MessagesApi}
 import play.api.mvc.{Action, AnyContent, MessagesControllerComponents}
 import repositories.SessionRepository
 import services.{AuditService, SubcontractorService}
+import uk.gov.hmrc.http.UpstreamErrorResponse
 import uk.gov.hmrc.play.bootstrap.frontend.controller.FrontendBaseController
 import views.html.subcontractors.DeleteSubcontractorYesNoView
 
@@ -43,6 +44,7 @@ class DeleteSubcontractorYesNoController @Inject() (
   getData: DataRetrievalAction,
   requireData: DataRequiredAction,
   requireCisId: CisIdRequiredAction,
+  schemeAuthorisationGuard: SchemeAuthorisationGuard,
   formProvider: DeleteSubcontractorYesNoFormProvider,
   val controllerComponents: MessagesControllerComponents,
   view: DeleteSubcontractorYesNoView
@@ -173,6 +175,174 @@ class DeleteSubcontractorYesNoController @Inject() (
         )
     }
 
+  def onPageLoadForInstance(instanceId: String, subbieResourceRef: Long, mode: Mode): Action[AnyContent] =
+    (identify
+      andThen getData
+      andThen requireData
+      andThen schemeAuthorisationGuard.forInstanceId(instanceId)) { implicit request =>
+      request.userAnswers
+        .get(DeleteSubcontractorJourneyPage(instanceId, subbieResourceRef))
+        .filter(_.subbieResourceRef == subbieResourceRef) match {
+
+        case Some(journeyData) if journeyData.subcontractorCanBeDeleted =>
+          Ok(
+            view(
+              subbieResourceRef,
+              journeyData.subcontractorName,
+              form,
+              mode,
+              Some(instanceId)
+            )
+          )
+
+        case Some(_) =>
+          Redirect(routes.CannotDeleteSubcontractorController.onPageLoadForInstance(instanceId, subbieResourceRef))
+
+        case None =>
+          logger.error(
+            s"[DeleteSubcontractorYesNoController][onPageLoadForInstance] " +
+              s"Missing or invalid delete journey data " +
+              s"(instanceId=$instanceId, subbieResourceRef=$subbieResourceRef)"
+          )
+          Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
+      }
+    }
+
+  def onSubmitForInstance(instanceId: String, subbieResourceRef: Long, mode: Mode): Action[AnyContent] =
+    (identify
+      andThen getData
+      andThen requireData
+      andThen schemeAuthorisationGuard.forInstanceId(instanceId)).async { implicit request =>
+      form
+        .bindFromRequest()
+        .fold(
+          formWithErrors =>
+            request.userAnswers
+              .get(DeleteSubcontractorJourneyPage(instanceId, subbieResourceRef))
+              .filter(_.subbieResourceRef == subbieResourceRef) match {
+
+              case Some(journeyData) if journeyData.subcontractorCanBeDeleted =>
+                Future.successful(
+                  BadRequest(
+                    view(
+                      subbieResourceRef,
+                      journeyData.subcontractorName,
+                      formWithErrors,
+                      mode,
+                      Some(instanceId)
+                    )
+                  )
+                )
+
+              case Some(_) =>
+                Future.successful(
+                  Redirect(
+                    routes.CannotDeleteSubcontractorController.onPageLoadForInstance(instanceId, subbieResourceRef)
+                  )
+                )
+
+              case None =>
+                Future.successful(Redirect(controllers.routes.JourneyRecoveryController.onPageLoad()))
+            },
+          value =>
+            if (!value) {
+              Future.successful(Redirect(routes.SubcontractorsListController.onPageLoadForInstance(instanceId, mode)))
+            } else {
+              request.userAnswers
+                .get(DeleteSubcontractorJourneyPage(instanceId, subbieResourceRef))
+                .filter(_.subbieResourceRef == subbieResourceRef) match {
+
+                case Some(journeyData) if journeyData.subcontractorCanBeDeleted =>
+                  subcontractorService
+                    .getSubcontractorDeleteStatus(instanceId, subbieResourceRef)
+                    .flatMap { response =>
+                      if (!response.subcontractorCanBeDeleted) {
+                        Future.successful(
+                          Redirect(
+                            routes.GetSubcontractorForDeleteController
+                              .onPageLoadForInstance(instanceId, subbieResourceRef)
+                          )
+                        )
+                      } else {
+                        val typeOfSubcontractor =
+                          request.userAnswers
+                            .get(SubcontractorListPage(instanceId))
+                            .flatMap(
+                              _.subcontractors.find(
+                                _.subbieResourceRef.contains(subbieResourceRef)
+                              )
+                            )
+                            .flatMap(_.normalisedType)
+
+                        val subcontractorName =
+                          response.subcontractorName
+
+                        subcontractorService
+                          .deleteSubcontractor(instanceId, subbieResourceRef)
+                          .flatMap { _ =>
+                            auditService.sendEvent(
+                              DeleteSubcontractorAuditEventModel(
+                                cisId = instanceId,
+                                subcontractorName = subcontractorName,
+                                subcontractorResourceRef = subbieResourceRef,
+                                typeOfSubcontractor = typeOfSubcontractor
+                              )
+                            )
+
+                            cleanupUserAnswersForInstance(
+                              instanceId,
+                              subbieResourceRef,
+                              subcontractorName
+                            ).map { _ =>
+                              Redirect(
+                                routes.SubcontractorDeletedConfirmationController
+                                  .onPageLoadForInstance(instanceId, subbieResourceRef)
+                              )
+                            }.recover { case ex =>
+                              logger.error(
+                                s"[DeleteSubcontractorYesNoController] " +
+                                  s"Subcontractor deleted but session cleanup failed " +
+                                  s"(instanceId=$instanceId, subbieResourceRef=$subbieResourceRef)",
+                                ex
+                              )
+                              Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
+                            }
+                          }
+                      }
+                    }
+                    .recover {
+                      case UpstreamErrorResponse(_, NOT_FOUND, _, _) =>
+                        Redirect(routes.GetSubcontractorListController.onPageLoadForInstance(instanceId))
+
+                      case ex =>
+                        logger.error(
+                          s"[DeleteSubcontractorYesNoController] " +
+                            s"Failed to validate or delete subcontractor " +
+                            s"(instanceId=$instanceId, subbieResourceRef=$subbieResourceRef)",
+                          ex
+                        )
+                        Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
+                    }
+
+                case Some(_) =>
+                  Future.successful(
+                    Redirect(
+                      routes.CannotDeleteSubcontractorController.onPageLoadForInstance(instanceId, subbieResourceRef)
+                    )
+                  )
+
+                case None =>
+                  logger.error(
+                    s"[DeleteSubcontractorYesNoController][onSubmitForInstance] " +
+                      s"Missing or invalid delete journey data " +
+                      s"(instanceId=$instanceId, subbieResourceRef=$subbieResourceRef)"
+                  )
+                  Future.successful(Redirect(controllers.routes.JourneyRecoveryController.onPageLoad()))
+              }
+            }
+        )
+    }
+
   private def cleanupUserAnswers(
     subcontractorName: String
   )(implicit request: CisIdDataRequest[AnyContent]): Future[Boolean] =
@@ -184,6 +354,30 @@ class DeleteSubcontractorYesNoController @Inject() (
           ua3 <- ua2.remove(DeleteSubcontractorYesNoPage)
           ua4 <- ua3.remove(SubcontractorListPage)
         } yield ua4
+      }
+      .flatMap(sessionRepository.set)
+
+  private def cleanupUserAnswersForInstance(
+    instanceId: String,
+    subbieResourceRef: Long,
+    subcontractorName: String
+  )(implicit request: DataRequest[AnyContent]): Future[Boolean] =
+    Future
+      .fromTry {
+        for {
+          ua1 <- request.userAnswers.set(
+                   DeletedSubcontractorPage(instanceId, subbieResourceRef),
+                   subcontractorName
+                 )
+
+          ua2 <- ua1.remove(
+                   DeleteSubcontractorJourneyPage(instanceId, subbieResourceRef)
+                 )
+
+          ua3 <- ua2.remove(
+                   SubcontractorListPage(instanceId)
+                 )
+        } yield ua3
       }
       .flatMap(sessionRepository.set)
 }

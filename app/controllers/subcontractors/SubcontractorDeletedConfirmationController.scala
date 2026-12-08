@@ -32,6 +32,7 @@ class SubcontractorDeletedConfirmationController @Inject() (
   getData: DataRetrievalAction,
   requireCisId: CisIdRequiredAction,
   requireData: DataRequiredAction,
+  schemeAuthorisationGuard: SchemeAuthorisationGuard,
   val controllerComponents: MessagesControllerComponents,
   view: SubcontractorDeletedConfirmationView
 ) extends FrontendBaseController
@@ -65,6 +66,28 @@ class SubcontractorDeletedConfirmationController @Inject() (
               surveyURL
             )
           )
+        }
+    }
+
+  def onPageLoadForInstance(instanceId: String, subbieResourceRef: Long): Action[AnyContent] =
+    (identify
+      andThen getData
+      andThen requireData
+      andThen schemeAuthorisationGuard.forInstanceId(instanceId)) { implicit request =>
+      request.userAnswers
+        .get(DeletedSubcontractorPage(instanceId, subbieResourceRef))
+        .fold {
+          logger.error(
+            s"[SubcontractorDeletedConfirmationController][onPageLoadForInstance] - " +
+              s"DeletedSubcontractorPage missing from userAnswers " +
+              s"(instanceId=$instanceId, subbieResourceRef=$subbieResourceRef)"
+          )
+          Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
+        } { subcontractorName =>
+          val url       = routes.GetSubcontractorListController.onPageLoadForInstance(instanceId).url
+          val surveyURL = "#"
+
+          Ok(view(subcontractorName, url, surveyURL))
         }
     }
 }

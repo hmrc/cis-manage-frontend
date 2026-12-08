@@ -45,6 +45,44 @@ class DeleteSubcontractorYesNoViewSpec extends SpecBase {
       doc
         .select("legend.govuk-visually-hidden")
         .text() must include(messages("subcontractors.deleteSubcontractorYesNo.heading", subcontractorName))
+
+      val submitUrl =
+        controllers.subcontractors.routes.DeleteSubcontractorYesNoController
+          .onSubmit(verificationNumber)
+          .url
+
+      doc.select("form").attr("action") mustBe submitUrl
+    }
+
+    "must render the scoped form action when instanceId is supplied" in new Setup {
+
+      val instanceId        = "123"
+      val subbieResourceRef = 12345L
+      val subcontractorName = "subcontractorName"
+
+      val html =
+        view(
+          subbieResourceRef,
+          subcontractorName,
+          form,
+          NormalMode,
+          Some(instanceId)
+        )
+
+      val doc = Jsoup.parse(html.body)
+
+      val submitUrl =
+        controllers.subcontractors.routes.DeleteSubcontractorYesNoController
+          .onSubmitForInstance(instanceId, subbieResourceRef)
+          .url
+
+      doc.select("form").attr("action") mustBe submitUrl
+
+      doc.select("h1").text() must include(
+        messages("subcontractors.deleteSubcontractorYesNo.heading", subcontractorName)
+      )
+
+      doc.select(".govuk-radios__item").size() mustBe 2
     }
   }
 

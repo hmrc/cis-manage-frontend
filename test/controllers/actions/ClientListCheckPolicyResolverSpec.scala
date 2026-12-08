@@ -144,5 +144,41 @@ class ClientListCheckPolicyResolverSpec extends SpecBase {
       resolver.resolve(scopedRoute) mustBe GroupA
       resolver.shouldRunCentralHasClient(scopedRoute) mustBe false
     }
+
+    Seq(
+      "GetSubcontractorListController",
+      "SubcontractorsListController",
+      "NoSubcontractorsExistController",
+      "GetSubcontractorForDeleteController",
+      "DeleteSubcontractorYesNoController",
+      "CannotDeleteSubcontractorController",
+      "SubcontractorDeletedConfirmationController"
+    ).foreach { controller =>
+      s"must use the route-specific scheme check for scoped $controller GET requests" in {
+        val scopedRoute = request(
+          "GET",
+          s"controllers.subcontractors.$controller",
+          "onPageLoadForInstance"
+        )
+
+        resolver.resolve(scopedRoute) mustBe GroupA
+        resolver.shouldRunCentralHasClient(scopedRoute) mustBe false
+      }
+    }
+
+    Seq(
+      "SubcontractorsListController",
+      "DeleteSubcontractorYesNoController"
+    ).foreach { controller =>
+      s"must return Exempt for scoped $controller POST requests" in {
+        val scopedRoute = request(
+          "POST",
+          s"controllers.subcontractors.$controller",
+          "onSubmitForInstance"
+        )
+
+        resolver.resolve(scopedRoute) mustBe Exempt
+      }
+    }
   }
 }

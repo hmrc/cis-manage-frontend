@@ -25,7 +25,10 @@ import views.html.subcontractors.SubcontractorDeletedConfirmationView
 
 class SubcontractorDeletedConfirmationControllerSpec extends SpecBase {
 
-  private val cisId = "cis-123"
+  private val cisId                  = "cis-123"
+  private val otherInstanceId        = "cis-456"
+  private val subbieResourceRef      = 10L
+  private val otherSubbieResourceRef = 20L
 
   val userAnswers =
     emptyUserAnswers
@@ -35,6 +38,11 @@ class SubcontractorDeletedConfirmationControllerSpec extends SpecBase {
       .set(DeletedSubcontractorPage, "ABC Contractors")
       .success
       .value
+
+  private lazy val scopedRouteUrl =
+    controllers.subcontractors.routes.SubcontractorDeletedConfirmationController
+      .onPageLoadForInstance(cisId, subbieResourceRef)
+      .url
 
   "SubcontractorDeletedConfirmationController" - {
 
@@ -117,6 +125,116 @@ class SubcontractorDeletedConfirmationControllerSpec extends SpecBase {
           controllers.routes.JourneyRecoveryController
             .onPageLoad()
             .url
+      }
+    }
+
+    "scoped subcontractor deleted confirmation" - {
+
+      val userAnswersWithOtherConfirmations =
+        emptyUserAnswers
+          .set(CisIdPage, otherInstanceId)
+          .success
+          .value
+          .set(DeletedSubcontractorPage, "Legacy Contractors")
+          .success
+          .value
+          .set(
+            DeletedSubcontractorPage(otherInstanceId, subbieResourceRef),
+            "Other Contractor Builders"
+          )
+          .success
+          .value
+          .set(
+            DeletedSubcontractorPage(cisId, otherSubbieResourceRef),
+            "Other Subcontractor Builders"
+          )
+          .success
+          .value
+
+      "must return OK with the correct scoped subcontractor name and list retrieval URL" in {
+
+        val userAnswers =
+          userAnswersWithOtherConfirmations
+            .set(
+              DeletedSubcontractorPage(cisId, subbieResourceRef),
+              "ABC Contractors"
+            )
+            .success
+            .value
+
+        val application =
+          applicationBuilder(userAnswers = Some(userAnswers), isAgent = true).build()
+
+        running(application) {
+
+          val request = FakeRequest(GET, scopedRouteUrl)
+          val result  = route(application, request).value
+          val view    = application.injector.instanceOf[SubcontractorDeletedConfirmationView]
+
+          status(result) mustEqual OK
+
+          contentAsString(result) mustEqual
+            view(
+              "ABC Contractors",
+              controllers.subcontractors.routes.GetSubcontractorListController
+                .onPageLoadForInstance(cisId)
+                .url,
+              "#"
+            )(viewRequest(request, isAgent = true), messages(application)).toString
+        }
+      }
+
+      "must return OK for a scoped GET when the shared CisIdPage is missing" in {
+
+        val userAnswers =
+          emptyUserAnswers
+            .set(
+              DeletedSubcontractorPage(cisId, subbieResourceRef),
+              "ABC Contractors"
+            )
+            .success
+            .value
+
+        val application =
+          applicationBuilder(userAnswers = Some(userAnswers), isAgent = true).build()
+
+        running(application) {
+
+          val request = FakeRequest(GET, scopedRouteUrl)
+          val result  = route(application, request).value
+          val view    = application.injector.instanceOf[SubcontractorDeletedConfirmationView]
+
+          status(result) mustEqual OK
+
+          contentAsString(result) mustEqual
+            view(
+              "ABC Contractors",
+              controllers.subcontractors.routes.GetSubcontractorListController
+                .onPageLoadForInstance(cisId)
+                .url,
+              "#"
+            )(viewRequest(request, isAgent = true), messages(application)).toString
+        }
+      }
+
+      "must redirect to Journey Recovery when the scoped confirmation is missing but other confirmations exist" in {
+
+        val application =
+          applicationBuilder(
+            userAnswers = Some(userAnswersWithOtherConfirmations),
+            isAgent = true
+          ).build()
+
+        running(application) {
+
+          val result =
+            route(application, FakeRequest(GET, scopedRouteUrl)).value
+
+          status(result) mustEqual SEE_OTHER
+
+          redirectLocation(result).value mustEqual
+            controllers.routes.JourneyRecoveryController.onPageLoad().url
+        }
       }
     }
   }

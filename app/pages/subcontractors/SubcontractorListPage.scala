@@ -21,6 +21,15 @@ import pages.QuestionPage
 import play.api.libs.json.Format
 import play.api.libs.json.JsPath
 
+case class SubcontractorListPage(instanceId: String) extends QuestionPage[GetSubcontractorListResponse] {
+
+  override def path: JsPath = JsPath \ "subcontractorLists" \ instanceId
+
+  override def toString: String = "subcontractorLists"
+
+  implicit val format: Format[GetSubcontractorListResponse] = GetSubcontractorListResponse.format
+}
+
 case object SubcontractorListPage extends QuestionPage[GetSubcontractorListResponse] {
 
   override def path: JsPath =

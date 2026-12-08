@@ -60,5 +60,73 @@ class DeletedSubcontractorPageSpec extends SpecBase {
 
       updatedAnswers.get(DeletedSubcontractorPage) mustBe None
     }
+
+    "scoped deleted subcontractor page" - {
+
+      val instanceId             = "123"
+      val otherInstanceId        = "456"
+      val subbieResourceRef      = 10L
+      val otherSubbieResourceRef = 20L
+
+      val page =
+        DeletedSubcontractorPage(instanceId, subbieResourceRef)
+
+      val otherContractorPage =
+        DeletedSubcontractorPage(otherInstanceId, subbieResourceRef)
+
+      val otherSubcontractorPage =
+        DeletedSubcontractorPage(instanceId, otherSubbieResourceRef)
+
+      "must have the correct scoped path" in {
+        page.path mustBe
+          (JsPath \ "deletedSubcontractorNames" \ instanceId \ subbieResourceRef.toString)
+      }
+
+      "must have the correct scoped toString value" in {
+        page.toString mustBe "deletedSubcontractorNames"
+      }
+
+      "must store, overwrite and remove scoped deleted subcontractor names independently" in {
+
+        val userAnswers =
+          emptyUserAnswers
+            .set(page, "ABC Contractors")
+            .success
+            .value
+
+        userAnswers.get(page) mustBe Some("ABC Contractors")
+        userAnswers.get(otherContractorPage) mustBe None
+        userAnswers.get(otherSubcontractorPage) mustBe None
+        userAnswers.get(DeletedSubcontractorPage) mustBe None
+
+        val updatedAnswers =
+          userAnswers
+            .set(otherContractorPage, "Gamma Builders")
+            .success
+            .value
+            .set(otherSubcontractorPage, "Delta Group")
+            .success
+            .value
+            .set(DeletedSubcontractorPage, "Legacy Contractors")
+            .success
+            .value
+            .set(page, "Updated ABC Contractors")
+            .success
+            .value
+
+        updatedAnswers.get(page) mustBe Some("Updated ABC Contractors")
+        updatedAnswers.get(otherContractorPage) mustBe Some("Gamma Builders")
+        updatedAnswers.get(otherSubcontractorPage) mustBe Some("Delta Group")
+        updatedAnswers.get(DeletedSubcontractorPage) mustBe Some("Legacy Contractors")
+
+        val removedAnswers =
+          updatedAnswers.remove(page).success.value
+
+        removedAnswers.get(page) mustBe None
+        removedAnswers.get(otherContractorPage) mustBe Some("Gamma Builders")
+        removedAnswers.get(otherSubcontractorPage) mustBe Some("Delta Group")
+        removedAnswers.get(DeletedSubcontractorPage) mustBe Some("Legacy Contractors")
+      }
+    }
   }
 }

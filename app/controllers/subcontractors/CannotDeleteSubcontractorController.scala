@@ -18,7 +18,7 @@ package controllers.subcontractors
 
 import controllers.actions.*
 import models.NormalMode
-import pages.subcontractors.DeleteSubcontractorJourneyPage
+import pages.subcontractors.*
 import play.api.Logging
 import play.api.i18n.{I18nSupport, MessagesApi}
 import play.api.mvc.{Action, AnyContent, MessagesControllerComponents}
@@ -33,6 +33,7 @@ class CannotDeleteSubcontractorController @Inject() (
   getData: DataRetrievalAction,
   requireData: DataRequiredAction,
   requireCisId: CisIdRequiredAction,
+  schemeAuthorisationGuard: SchemeAuthorisationGuard,
   val controllerComponents: MessagesControllerComponents,
   view: CannotDeleteSubcontractorView
 ) extends FrontendBaseController
@@ -63,6 +64,49 @@ class CannotDeleteSubcontractorController @Inject() (
                   mode = NormalMode
                 )
                 .url
+
+            Ok(
+              view(
+                subcontractorName = journeyData.subcontractorName,
+                subcontractorsPageUrl = subcontractorsPageUrl
+              )
+            )
+          }
+        }
+    }
+
+  def onPageLoadForInstance(instanceId: String, subbieResourceRef: Long): Action[AnyContent] =
+    (identify
+      andThen getData
+      andThen requireData
+      andThen schemeAuthorisationGuard.forInstanceId(instanceId)) { implicit request =>
+      request.userAnswers
+        .get(DeleteSubcontractorJourneyPage(instanceId, subbieResourceRef))
+        .filter(_.subbieResourceRef == subbieResourceRef)
+        .fold {
+          logger.error(
+            s"[CannotDeleteSubcontractorController][onPageLoadForInstance] - " +
+              s"Missing or invalid delete journey data " +
+              s"(instanceId=$instanceId, subbieResourceRef=$subbieResourceRef)"
+          )
+
+          Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
+        } { journeyData =>
+          if (journeyData.subcontractorCanBeDeleted) {
+            logger.error(
+              "[CannotDeleteSubcontractorController][onPageLoadForInstance] - " +
+                "subcontractor is deletable but cannot-delete page reached"
+            )
+
+            Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
+          } else {
+
+            val subcontractorsPageUrl =
+              if (request.userAnswers.get(SubcontractorListPage(instanceId)).isDefined) {
+                routes.SubcontractorsListController.onPageLoadForInstance(instanceId, NormalMode).url
+              } else {
+                routes.GetSubcontractorListController.onPageLoadForInstance(instanceId).url
+              }
 
             Ok(
               view(

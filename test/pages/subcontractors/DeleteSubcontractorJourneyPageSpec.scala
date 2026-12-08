@@ -82,5 +82,94 @@ class DeleteSubcontractorJourneyPageSpec extends SpecBase {
 
       answers.get(DeleteSubcontractorJourneyPage) mustBe Some(updated)
     }
+
+    "scoped delete subcontractor journey page" - {
+
+      val instanceId             = "123"
+      val otherInstanceId        = "456"
+      val subbieResourceRef      = 10L
+      val otherSubbieResourceRef = 20L
+
+      val page =
+        DeleteSubcontractorJourneyPage(instanceId, subbieResourceRef)
+
+      val otherContractorPage =
+        DeleteSubcontractorJourneyPage(otherInstanceId, subbieResourceRef)
+
+      val otherSubcontractorPage =
+        DeleteSubcontractorJourneyPage(instanceId, otherSubbieResourceRef)
+
+      val journeyData =
+        DeleteSubcontractorJourneyData(
+          subcontractorName = "Gamma Builders",
+          subbieResourceRef = subbieResourceRef,
+          subcontractorCanBeDeleted = true
+        )
+
+      val otherContractorJourney =
+        journeyData.copy(subcontractorName = "Other Contractor Builders")
+
+      val otherSubcontractorJourney =
+        journeyData.copy(
+          subcontractorName = "Delta Group",
+          subbieResourceRef = otherSubbieResourceRef
+        )
+
+      "must have the correct scoped path" in {
+        page.path mustBe
+          (JsPath \ "deleteSubcontractorJourneys" \ instanceId \ subbieResourceRef.toString)
+      }
+
+      "must allow a scoped value to be set and retrieved independently of other journeys" in {
+
+        val answers =
+          UserAnswers(userAnswersId)
+            .set(page, journeyData)
+            .success
+            .value
+
+        answers.get(page) mustBe Some(journeyData)
+        answers.get(otherContractorPage) mustBe None
+        answers.get(otherSubcontractorPage) mustBe None
+        answers.get(DeleteSubcontractorJourneyPage) mustBe None
+      }
+
+      "must overwrite and remove a scoped journey without affecting other journeys" in {
+
+        val answers =
+          UserAnswers(userAnswersId)
+            .set(page, journeyData)
+            .success
+            .value
+            .set(otherContractorPage, otherContractorJourney)
+            .success
+            .value
+            .set(otherSubcontractorPage, otherSubcontractorJourney)
+            .success
+            .value
+            .set(DeleteSubcontractorJourneyPage, journeyData)
+            .success
+            .value
+
+        val updatedJourney =
+          journeyData.copy(subcontractorCanBeDeleted = false)
+
+        val updatedAnswers =
+          answers.set(page, updatedJourney).success.value
+
+        updatedAnswers.get(page) mustBe Some(updatedJourney)
+        updatedAnswers.get(otherContractorPage) mustBe Some(otherContractorJourney)
+        updatedAnswers.get(otherSubcontractorPage) mustBe Some(otherSubcontractorJourney)
+        updatedAnswers.get(DeleteSubcontractorJourneyPage) mustBe Some(journeyData)
+
+        val removedAnswers =
+          updatedAnswers.remove(page).success.value
+
+        removedAnswers.get(page) mustBe None
+        removedAnswers.get(otherContractorPage) mustBe Some(otherContractorJourney)
+        removedAnswers.get(otherSubcontractorPage) mustBe Some(otherSubcontractorJourney)
+        removedAnswers.get(DeleteSubcontractorJourneyPage) mustBe Some(journeyData)
+      }
+    }
   }
 }

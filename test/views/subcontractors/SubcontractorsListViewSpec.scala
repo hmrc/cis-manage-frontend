@@ -51,7 +51,8 @@ class SubcontractorsListViewSpec extends SpecBase with Matchers {
           verificationStatus = "all",
           taxTreatment = "all",
           sortBy = "name",
-          sortOrder = "ascending"
+          sortOrder = "ascending",
+          useScopedRoutes = false
         )
 
       val doc: Document = Jsoup.parse(html.body)
@@ -94,6 +95,14 @@ class SubcontractorsListViewSpec extends SpecBase with Matchers {
       backLink.text() mustBe messages("subcontractors.subcontractorsList.manage")
 
       doc.body().text() must include(messages("site.backTo"))
+
+      val submitUrl =
+        controllers.subcontractors.routes.SubcontractorsListController.onSubmit(instanceId, mode).url
+
+      doc.select(s"form[action='$submitUrl']").size() mustBe 1
+
+      doc.select("#subcontractors-table").attr("data-sort-url") mustBe
+        controllers.subcontractors.routes.SubcontractorsListController.onPageLoad(instanceId, mode).url
     }
 
     "must render showing results text when pagination exists" in new Setup {
@@ -113,7 +122,8 @@ class SubcontractorsListViewSpec extends SpecBase with Matchers {
           verificationStatus = "all",
           taxTreatment = "all",
           sortBy = "name",
-          sortOrder = "ascending"
+          sortOrder = "ascending",
+          useScopedRoutes = false
         )
 
       val doc = Jsoup.parse(html.body)
@@ -127,6 +137,7 @@ class SubcontractorsListViewSpec extends SpecBase with Matchers {
         )
       )
     }
+
     "must render subcontractor name links with visually hidden text" in new Setup {
 
       val html =
@@ -144,7 +155,8 @@ class SubcontractorsListViewSpec extends SpecBase with Matchers {
           verificationStatus = "all",
           taxTreatment = "all",
           sortBy = "name",
-          sortOrder = "ascending"
+          sortOrder = "ascending",
+          useScopedRoutes = false
         )
 
       val doc = Jsoup.parse(html.body)
@@ -189,7 +201,8 @@ class SubcontractorsListViewSpec extends SpecBase with Matchers {
           verificationStatus = "all",
           taxTreatment = "all",
           sortBy = "name",
-          sortOrder = "ascending"
+          sortOrder = "ascending",
+          useScopedRoutes = false
         )
 
       val doc = Jsoup.parse(html.body)
@@ -230,7 +243,8 @@ class SubcontractorsListViewSpec extends SpecBase with Matchers {
           verificationStatus = "all",
           taxTreatment = "all",
           sortBy = "name",
-          sortOrder = "ascending"
+          sortOrder = "ascending",
+          useScopedRoutes = false
         )
 
       val doc = Jsoup.parse(html.body)
@@ -255,7 +269,8 @@ class SubcontractorsListViewSpec extends SpecBase with Matchers {
           verificationStatus = "all",
           taxTreatment = "all",
           sortBy = "name",
-          sortOrder = "ascending"
+          sortOrder = "ascending",
+          useScopedRoutes = false
         )
 
       val doc = Jsoup.parse(html.body)
@@ -281,7 +296,8 @@ class SubcontractorsListViewSpec extends SpecBase with Matchers {
           verificationStatus = "all",
           taxTreatment = "all",
           sortBy = "name",
-          sortOrder = "ascending"
+          sortOrder = "ascending",
+          useScopedRoutes = false
         )
 
       val doc = Jsoup.parse(html.body)
@@ -311,7 +327,8 @@ class SubcontractorsListViewSpec extends SpecBase with Matchers {
           verificationStatus = "all",
           taxTreatment = "all",
           sortBy = "name",
-          sortOrder = "ascending"
+          sortOrder = "ascending",
+          useScopedRoutes = false
         )
 
       val doc = Jsoup.parse(html.body)
@@ -336,7 +353,8 @@ class SubcontractorsListViewSpec extends SpecBase with Matchers {
           verificationStatus = "verified",
           taxTreatment = "gross",
           sortBy = "name",
-          sortOrder = "ascending"
+          sortOrder = "ascending",
+          useScopedRoutes = false
         )
 
       val doc = Jsoup.parse(html.body)
@@ -363,7 +381,8 @@ class SubcontractorsListViewSpec extends SpecBase with Matchers {
           verificationStatus = "all",
           taxTreatment = "all",
           sortBy = "name",
-          sortOrder = "ascending"
+          sortOrder = "ascending",
+          useScopedRoutes = false
         )
 
       val doc = Jsoup.parse(html.body)
@@ -411,7 +430,8 @@ class SubcontractorsListViewSpec extends SpecBase with Matchers {
           verificationStatus = "all",
           taxTreatment = "all",
           sortBy = "name",
-          sortOrder = "ascending"
+          sortOrder = "ascending",
+          useScopedRoutes = false
         )
 
       val doc = Jsoup.parse(html.body)
@@ -441,7 +461,8 @@ class SubcontractorsListViewSpec extends SpecBase with Matchers {
           verificationStatus = "all",
           taxTreatment = "all",
           sortBy = "name",
-          sortOrder = "ascending"
+          sortOrder = "ascending",
+          useScopedRoutes = false
         )
 
       val doc = Jsoup.parse(html.body)
@@ -471,7 +492,8 @@ class SubcontractorsListViewSpec extends SpecBase with Matchers {
           verificationStatus = "all",
           taxTreatment = "all",
           sortBy = "name",
-          sortOrder = "ascending"
+          sortOrder = "ascending",
+          useScopedRoutes = false
         )
 
       val doc = Jsoup.parse(html.body)
@@ -479,6 +501,179 @@ class SubcontractorsListViewSpec extends SpecBase with Matchers {
       doc.text must include(
         messages("site.unknown")
       )
+    }
+
+    "must render scoped form action, clear filters link, sort URL and back link" in new Setup {
+
+      val html =
+        view(
+          form,
+          mode,
+          rows,
+          pagination,
+          page = 2,
+          totalPages = 4,
+          startIndex = 9,
+          totalCount = 20,
+          instanceId = instanceId,
+          searchTerm = "",
+          verificationStatus = "all",
+          taxTreatment = "all",
+          sortBy = "name",
+          sortOrder = "ascending",
+          useScopedRoutes = true
+        )
+
+      val doc = Jsoup.parse(html.body)
+
+      val scopedListUrl =
+        controllers.subcontractors.routes.SubcontractorsListController
+          .onPageLoadForInstance(instanceId, mode)
+          .url
+
+      val scopedSubmitUrl =
+        controllers.subcontractors.routes.SubcontractorsListController
+          .onSubmitForInstance(instanceId, mode, 2)
+          .url
+
+      val legacyListUrl =
+        controllers.subcontractors.routes.SubcontractorsListController
+          .onPageLoad(instanceId, mode)
+          .url
+
+      val legacySubmitUrl =
+        controllers.subcontractors.routes.SubcontractorsListController
+          .onSubmit(instanceId, mode, 2)
+          .url
+
+      doc.select(s"form[action='$scopedSubmitUrl']").size() mustBe 1
+      doc.select(s"form[action='$legacySubmitUrl']").size() mustBe 0
+
+      val clearFiltersLink =
+        doc.select(s"a[href='$scopedListUrl']")
+
+      clearFiltersLink.size() mustBe 1
+      clearFiltersLink.text() mustBe messages("subcontractors.subcontractorsList.clearFilters")
+
+      doc.select(s"a[href='$legacyListUrl']").size() mustBe 0
+
+      doc.select("#subcontractors-table").attr("data-sort-url") mustBe scopedListUrl
+
+      val backLink =
+        doc.select(s"a[href='${controllers.routes.SubcontractorsLandingPageController.onPageLoad(instanceId).url}']")
+
+      backLink.size() mustBe 1
+      backLink.text() mustBe messages("subcontractors.subcontractorsList.manage")
+    }
+
+    "must render scoped delete links for each subcontractor" in new Setup {
+
+      val html =
+        view(
+          form,
+          mode,
+          rows,
+          pagination,
+          page = 1,
+          totalPages = 2,
+          startIndex = 1,
+          totalCount = rows.size,
+          instanceId = instanceId,
+          searchTerm = "",
+          verificationStatus = "all",
+          taxTreatment = "all",
+          sortBy = "name",
+          sortOrder = "ascending",
+          useScopedRoutes = true
+        )
+
+      val doc = Jsoup.parse(html.body)
+
+      val deleteLinks =
+        doc.select("#subcontractors-table tbody tr td:last-child a.govuk-link")
+
+      deleteLinks.size() mustBe rows.size
+
+      rows.zipWithIndex.foreach { case (row, index) =>
+        val deleteLink = deleteLinks.get(index)
+
+        deleteLink.attr("href") mustBe
+          controllers.subcontractors.routes.GetSubcontractorForDeleteController
+            .onPageLoadForInstance(instanceId, row.subbieResourceRef)
+            .url
+
+        val legacyDeleteUrl =
+          controllers.subcontractors.routes.GetSubcontractorForDeleteController
+            .onPageLoad(row.subbieResourceRef)
+            .url
+
+        deleteLink.attr("href") must not be legacyDeleteUrl
+
+        deleteLink.ownText().trim mustBe
+          messages("subcontractors.subcontractorsList.delete")
+
+        deleteLink
+          .select(".govuk-visually-hidden")
+          .text()
+          .trim mustBe row.name
+      }
+    }
+
+    "must render scoped pagination links with filters preserved" in new Setup {
+
+      val firstPageUrl =
+        controllers.subcontractors.routes.SubcontractorsListController
+          .onPageLoadForInstance(instanceId, mode)
+          .url + "?searchTerm=Alan&verificationStatus=verified&taxTreatment=gross"
+
+      val secondPageUrl =
+        controllers.subcontractors.routes.SubcontractorsListController
+          .onPageLoadForInstance(instanceId, mode, 2)
+          .url + "&searchTerm=Alan&verificationStatus=verified&taxTreatment=gross"
+
+      val scopedPagination =
+        PaginationViewModel(
+          items = Seq(
+            PaginationItemViewModel("1", firstPageUrl).withCurrent(true),
+            PaginationItemViewModel("2", secondPageUrl)
+          ),
+          next = Some(
+            PaginationLinkViewModel(secondPageUrl).withText("site.pagination.next")
+          )
+        )
+
+      val html =
+        view(
+          form.fill("Alan"),
+          mode,
+          rows,
+          scopedPagination,
+          page = 1,
+          totalPages = 2,
+          startIndex = 1,
+          totalCount = 12,
+          instanceId = instanceId,
+          searchTerm = "Alan",
+          verificationStatus = "verified",
+          taxTreatment = "gross",
+          sortBy = "name",
+          sortOrder = "ascending",
+          useScopedRoutes = true
+        )
+
+      val doc = Jsoup.parse(html.body)
+
+      doc.select(".govuk-pagination").size() mustBe 1
+
+      val pageLinks =
+        doc.select(".govuk-pagination__list a")
+
+      pageLinks.size() mustBe 2
+
+      pageLinks.get(0).attr("href") mustBe firstPageUrl
+      pageLinks.get(1).attr("href") mustBe secondPageUrl
+
+      doc.select(".govuk-pagination__next a").attr("href") mustBe secondPageUrl
     }
   }
 

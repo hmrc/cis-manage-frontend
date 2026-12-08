@@ -31,7 +31,7 @@
     ptaCard: PtaCard
 )
 
-@(cisAccountUrl: String)(implicit request: Request[_], messages: Messages)
+@(cisAccountUrl: String, viewSubcontractorsUrl: String)(implicit request: Request[_], messages: Messages)
 
 @sidebar = {
     @aside("contractorLanding.sidebar.title", nav(Seq(
@@ -69,7 +69,7 @@
         ),
         ptaCard(
             title = messages("subcontractorsLandingPage.viewSubcontractors"),
-            link = controllers.subcontractors.routes.GetSubcontractorListController.onPageLoad().url,
+            link = viewSubcontractorsUrl,
             content = Html(messages("subcontractorsLandingPage.viewSubcontractors.p1")),
             id = Some("view-your-subcontractors")
         )

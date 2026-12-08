@@ -31,7 +31,8 @@ class SubcontractorsLandingPageViewSpec extends SpecBase {
 
     "must render the correct title, heading, paragraphs and links" in new Setup {
       val cisAccountUrl               = "/manage-example"
-      val html: HtmlFormat.Appendable = view(cisAccountUrl)
+      val viewSubcontractorsUrl       = controllers.subcontractors.routes.GetSubcontractorListController.onPageLoad().url
+      val html: HtmlFormat.Appendable = view(cisAccountUrl, viewSubcontractorsUrl)
       val doc: Document               = Jsoup.parse(html.body)
 
       doc.title                                 must include(messages("subcontractorsLandingPage.title"))
@@ -44,6 +45,7 @@ class SubcontractorsLandingPageViewSpec extends SpecBase {
       doc.select("p").text                      must include(messages("subcontractorsLandingPage.verifySubcontractors.p1"))
       doc.getElementsByClass("govuk-link").text must include(messages("subcontractorsLandingPage.viewSubcontractors"))
       doc.select("p").text                      must include(messages("subcontractorsLandingPage.viewSubcontractors.p1"))
+      doc.select("a#view-your-subcontractors").attr("href") mustEqual viewSubcontractorsUrl
       doc.getElementsByClass("govuk-link").text must include(
         messages("subcontractorsLandingPage.viewVerificationHistory")
       )
@@ -58,6 +60,18 @@ class SubcontractorsLandingPageViewSpec extends SpecBase {
       doc.getElementsByClass("govuk-link").text must include(messages("subcontractorsLandingPage.aside.link2"))
       doc.getElementsByClass("govuk-link").text must include(messages("subcontractorsLandingPage.aside.link3"))
 
+    }
+
+    "must render the scoped view subcontractors link" in new Setup {
+      val cisAccountUrl               = "/manage-example"
+      val instanceId                  = "90063"
+      val viewSubcontractorsUrl       = controllers.subcontractors.routes.GetSubcontractorListController
+        .onPageLoadForInstance(instanceId)
+        .url
+      val html: HtmlFormat.Appendable = view(cisAccountUrl, viewSubcontractorsUrl)
+      val doc: Document               = Jsoup.parse(html.body)
+
+      doc.select("a#view-your-subcontractors").attr("href") mustEqual viewSubcontractorsUrl
     }
   }
 

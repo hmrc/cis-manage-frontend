@@ -37,6 +37,7 @@ class GetSubcontractorListController @Inject() (
   requireData: DataRequiredAction,
   requireCisId: CisIdRequiredAction,
   reconcileFormpRds: FormpRdsReconcileAction,
+  schemeAuthorisationGuard: SchemeAuthorisationGuard,
   sessionRepository: SessionRepository,
   subcontractorService: SubcontractorService,
   val controllerComponents: MessagesControllerComponents
@@ -79,5 +80,35 @@ class GetSubcontractorListController @Inject() (
             logger.error(s"Failed to retrieve subcontractor list for cisId ${request.cisId}", e)
             Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
           }
+    }
+
+  def onPageLoadForInstance(instanceId: String): Action[AnyContent] =
+    (identify
+      andThen getData
+      andThen requireData
+      andThen schemeAuthorisationGuard.forInstanceId(instanceId)
+      andThen reconcileFormpRds.forInstanceId(instanceId)).async { implicit request =>
+      subcontractorService
+        .getSubcontractorList(instanceId)
+        .flatMap { response =>
+          request.userAnswers.set(SubcontractorListPage(instanceId), response) match {
+            case Success(updatedAnswers) =>
+              sessionRepository.set(updatedAnswers).map { _ =>
+                if (response.subcontractors.isEmpty) {
+                  Redirect(routes.NoSubcontractorsExistController.onPageLoadForInstance(instanceId))
+                } else {
+                  Redirect(routes.SubcontractorsListController.onPageLoadForInstance(instanceId, NormalMode))
+                }
+              }
+
+            case Failure(e) =>
+              logger.error(s"Failed to store subcontractor list in session for cisId $instanceId", e)
+              Future.successful(Redirect(controllers.routes.JourneyRecoveryController.onPageLoad()))
+          }
+        }
+        .recover { case e =>
+          logger.error(s"Failed to retrieve subcontractor list for cisId $instanceId", e)
+          Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
+        }
     }
 }

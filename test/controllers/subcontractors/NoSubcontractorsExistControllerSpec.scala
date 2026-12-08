@@ -41,5 +41,63 @@ class NoSubcontractorsExistControllerSpec extends SpecBase {
         contentAsString(result) mustEqual view("1")(request, messages(application)).toString
       }
     }
+
+    "must return OK and the correct scoped view using the supplied instanceId" in {
+
+      val instanceId = "2"
+
+      val application = applicationBuilder(
+        userAnswers = Some(userAnswersWithCisId),
+        isAgent = true
+      ).build()
+
+      running(application) {
+        val request =
+          FakeRequest(
+            GET,
+            controllers.subcontractors.routes.NoSubcontractorsExistController.onPageLoadForInstance(instanceId).url
+          )
+
+        val result = route(application, request).value
+
+        val view = application.injector.instanceOf[NoSubcontractorsExistView]
+
+        status(result) mustEqual OK
+        contentAsString(result) mustEqual
+          view(instanceId)(
+            viewRequest(request, isAgent = true),
+            messages(application)
+          ).toString
+      }
+    }
+
+    "must return OK and the correct scoped view when the shared CisIdPage is missing" in {
+
+      val instanceId = "2"
+
+      val application = applicationBuilder(
+        userAnswers = Some(emptyUserAnswers),
+        isAgent = true
+      ).build()
+
+      running(application) {
+        val request =
+          FakeRequest(
+            GET,
+            controllers.subcontractors.routes.NoSubcontractorsExistController.onPageLoadForInstance(instanceId).url
+          )
+
+        val result = route(application, request).value
+
+        val view = application.injector.instanceOf[NoSubcontractorsExistView]
+
+        status(result) mustEqual OK
+        contentAsString(result) mustEqual
+          view(instanceId)(
+            viewRequest(request, isAgent = true),
+            messages(application)
+          ).toString
+      }
+    }
   }
 }

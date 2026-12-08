@@ -31,6 +31,7 @@ class NoSubcontractorsExistController @Inject() (
   getData: DataRetrievalAction,
   requireData: DataRequiredAction,
   requireCisId: CisIdRequiredAction,
+  schemeAuthorisationGuard: SchemeAuthorisationGuard,
   val controllerComponents: MessagesControllerComponents,
   view: NoSubcontractorsExistView
 ) extends FrontendBaseController
@@ -40,5 +41,13 @@ class NoSubcontractorsExistController @Inject() (
   def onPageLoad: Action[AnyContent] =
     (identify andThen getData andThen requireData andThen requireCisId) { implicit request =>
       Ok(view(request.cisId))
+    }
+
+  def onPageLoadForInstance(instanceId: String): Action[AnyContent] =
+    (identify
+      andThen getData
+      andThen requireData
+      andThen schemeAuthorisationGuard.forInstanceId(instanceId)) { implicit request =>
+      Ok(view(instanceId))
     }
 }

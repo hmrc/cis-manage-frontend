@@ -19,6 +19,13 @@ package pages.subcontractors
 import pages.QuestionPage
 import play.api.libs.json.JsPath
 
+case class DeletedSubcontractorPage(instanceId: String, subbieResourceRef: Long) extends QuestionPage[String] {
+
+  override def path: JsPath = JsPath \ "deletedSubcontractorNames" \ instanceId \ subbieResourceRef.toString
+
+  override def toString: String = "deletedSubcontractorNames"
+}
+
 case object DeletedSubcontractorPage extends QuestionPage[String] {
 
   override def path: JsPath =
