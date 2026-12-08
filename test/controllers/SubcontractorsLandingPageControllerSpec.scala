@@ -17,8 +17,8 @@
 package controllers
 
 import base.UnitSpec
-import pages.CisIdPage
 import config.FrontendAppConfig
+import pages.CisIdPage
 import play.api.i18n.Messages
 import play.api.mvc.Request
 import play.api.test.FakeRequest
@@ -26,27 +26,35 @@ import play.api.test.Helpers.*
 import views.html.SubcontractorsLandingPageView
 
 class SubcontractorsLandingPageControllerSpec extends UnitSpec {
-  import org.mockito.ArgumentMatchers.{any, eq => eqTo}
+
+  import org.mockito.ArgumentCaptor
+  import org.mockito.ArgumentMatchers.any
   import org.mockito.Mockito.{verify, when}
   import play.twirl.api.Html
 
   implicit val appConfig: FrontendAppConfig = mock[FrontendAppConfig]
 
-  private val stubView                    = mock[SubcontractorsLandingPageView]
-  private val stubContent                 = "Subcontractors Landing Page"
-  private val cisAccountUrl               = "/manage-example"
+  private val stubView                   = mock[SubcontractorsLandingPageView]
+  private val stubContent                = "Subcontractors Landing Page"
+  private val cisAccountUrl              = "/manage-example"
   private val addSubcontractorUrl         = "/subcontractor"
   private val addSubcontractorMultiTabUrl = s"/subcontractor/add/type-of-subcontractor/start/$cisId"
 
   when(appConfig.constructionIndustryOrgAccountUrl)
     .thenReturn(cisAccountUrl)
+
   when(appConfig.cisTypeOfSubcontractorUrl)
     .thenReturn(addSubcontractorUrl)
+
   when(appConfig.cisTypeOfSubcontractorMultiTabUrl(cisId))
     .thenReturn(addSubcontractorMultiTabUrl)
 
   when(
-    stubView.apply(eqTo(cisAccountUrl), any[String])(
+    stubView.apply(
+      any[String],
+      any[String],
+      any[String]
+    )(
       any[Request[_]],
       any[Messages]
     )
@@ -57,7 +65,7 @@ class SubcontractorsLandingPageControllerSpec extends UnitSpec {
 
   "SubcontractorsLandingPageController" - {
 
-    "must return OK and the correct view for a GET when multi-tab is disabled" in {
+    "must return OK and use legacy subcontractor URLs when multi-tab is disabled" in {
       when(appConfig.multiTabEnabled).thenReturn(false)
 
       val userAnswers = emptyUserAnswers
@@ -72,16 +80,30 @@ class SubcontractorsLandingPageControllerSpec extends UnitSpec {
       status(result) mustBe OK
       contentAsString(result) mustEqual stubContent
 
+      val cisAccountUrlCaptor        = ArgumentCaptor.forClass(classOf[String])
+      val viewSubcontractorUrlCaptor = ArgumentCaptor.forClass(classOf[String])
+      val addSubcontractorUrlCaptor  = ArgumentCaptor.forClass(classOf[String])
+
       verify(stubView).apply(
-        eqTo(cisAccountUrl),
-        eqTo(addSubcontractorUrl)
+        cisAccountUrlCaptor.capture(),
+        viewSubcontractorUrlCaptor.capture(),
+        addSubcontractorUrlCaptor.capture()
       )(
         any[Request[_]],
         any[Messages]
       )
+
+      cisAccountUrlCaptor.getValue mustBe cisAccountUrl
+
+      viewSubcontractorUrlCaptor.getValue mustBe
+        controllers.subcontractors.routes.GetSubcontractorListController
+          .onPageLoad()
+          .url
+
+      addSubcontractorUrlCaptor.getValue mustBe addSubcontractorUrl
     }
 
-    "must use the scoped add subcontractor URL when multi-tab is enabled" in {
+    "must use scoped view and add subcontractor URLs when multi-tab is enabled" in {
       when(appConfig.multiTabEnabled).thenReturn(true)
 
       val userAnswers = emptyUserAnswers
@@ -96,13 +118,27 @@ class SubcontractorsLandingPageControllerSpec extends UnitSpec {
       status(result) mustBe OK
       contentAsString(result) mustEqual stubContent
 
+      val cisAccountUrlCaptor        = ArgumentCaptor.forClass(classOf[String])
+      val viewSubcontractorUrlCaptor = ArgumentCaptor.forClass(classOf[String])
+      val addSubcontractorUrlCaptor  = ArgumentCaptor.forClass(classOf[String])
+
       verify(stubView).apply(
-        eqTo(cisAccountUrl),
-        eqTo(addSubcontractorMultiTabUrl)
+        cisAccountUrlCaptor.capture(),
+        viewSubcontractorUrlCaptor.capture(),
+        addSubcontractorUrlCaptor.capture()
       )(
         any[Request[_]],
         any[Messages]
       )
+
+      cisAccountUrlCaptor.getValue mustBe cisAccountUrl
+
+      viewSubcontractorUrlCaptor.getValue mustBe
+        controllers.subcontractors.routes.GetSubcontractorListController
+          .onPageLoadForInstance(cisId)
+          .url
+
+      addSubcontractorUrlCaptor.getValue mustBe addSubcontractorMultiTabUrl
     }
   }
 }

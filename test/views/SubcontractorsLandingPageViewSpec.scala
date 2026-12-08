@@ -30,9 +30,10 @@ class SubcontractorsLandingPageViewSpec extends SpecBase {
   "SubcontractorsLandingPageView" - {
 
     "must render the correct title, heading, paragraphs and links" in new Setup {
-      val cisAccountUrl               = "/manage-example"
-      val addSubcontractorUrl         = "/subcontractor/add/type-of-subcontractor/start/90063"
-      val html: HtmlFormat.Appendable = view(cisAccountUrl, addSubcontractorUrl)
+      val cisAccountUrl              = "/manage-example"
+      val viewSubcontractorsUrl      = controllers.subcontractors.routes.GetSubcontractorListController.onPageLoad().url
+      val addSubcontractorUrl        = app.injector.instanceOf[config.FrontendAppConfig].cisTypeOfSubcontractorUrl
+      val html: HtmlFormat.Appendable = view(cisAccountUrl, viewSubcontractorsUrl, addSubcontractorUrl)
       val doc: Document               = Jsoup.parse(html.body)
 
       doc.title                                 must include(messages("subcontractorsLandingPage.title"))
@@ -46,6 +47,7 @@ class SubcontractorsLandingPageViewSpec extends SpecBase {
       doc.select("p").text                      must include(messages("subcontractorsLandingPage.verifySubcontractors.p1"))
       doc.getElementsByClass("govuk-link").text must include(messages("subcontractorsLandingPage.viewSubcontractors"))
       doc.select("p").text                      must include(messages("subcontractorsLandingPage.viewSubcontractors.p1"))
+      doc.select("a#view-your-subcontractors").attr("href") mustEqual viewSubcontractorsUrl
       doc.getElementsByClass("govuk-link").text must include(
         messages("subcontractorsLandingPage.viewVerificationHistory")
       )
@@ -60,6 +62,20 @@ class SubcontractorsLandingPageViewSpec extends SpecBase {
       doc.getElementsByClass("govuk-link").text must include(messages("subcontractorsLandingPage.aside.link2"))
       doc.getElementsByClass("govuk-link").text must include(messages("subcontractorsLandingPage.aside.link3"))
 
+    }
+
+    "must render the scoped view and add subcontractor links" in new Setup {
+      val cisAccountUrl              = "/manage-example"
+      val instanceId                 = "90063"
+      val viewSubcontractorsUrl      = controllers.subcontractors.routes.GetSubcontractorListController
+        .onPageLoadForInstance(instanceId)
+        .url
+      val addSubcontractorUrl        = s"/subcontractor/add/type-of-subcontractor/start/$instanceId"
+      val html: HtmlFormat.Appendable = view(cisAccountUrl, viewSubcontractorsUrl, addSubcontractorUrl)
+      val doc: Document               = Jsoup.parse(html.body)
+
+      doc.select("a#view-your-subcontractors").attr("href") mustEqual viewSubcontractorsUrl
+      doc.select("a#add-new-subcontractor").attr("href") mustEqual addSubcontractorUrl
     }
   }
 
