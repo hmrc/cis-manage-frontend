@@ -200,4 +200,7 @@ class FrontendAppConfig @Inject() (configuration: Configuration) {
   def contractorDetailsManagementUrlFor(targetKey: String): String =
     if (contractorDetailsTargetKeys.contains(targetKey)) s"$contractorDetailsManagementUrl?target=$targetKey"
     else contractorDetailsManagementUrl
+
+  def cisTypeOfSubcontractorMultiTabUrl(instanceId: String): String =
+    s"$cisContractorFrontendBaseUrl${configuration.get[String]("urls.addSubcontractorMultiTab")}/$instanceId"
 }

@@ -46,6 +46,10 @@ class SubcontractorsLandingPageController @Inject() (
             )
         }
 
-      Ok(view(cisAccountUrl))
+      val addSubcontractorUrl =
+        if appConfig.multiTabEnabled then appConfig.cisTypeOfSubcontractorMultiTabUrl(instanceId)
+        else appConfig.cisTypeOfSubcontractorUrl
+
+      Ok(view(cisAccountUrl, addSubcontractorUrl))
     }
 }

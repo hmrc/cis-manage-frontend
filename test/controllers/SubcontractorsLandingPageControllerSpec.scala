@@ -27,20 +27,26 @@ import views.html.SubcontractorsLandingPageView
 
 class SubcontractorsLandingPageControllerSpec extends UnitSpec {
   import org.mockito.ArgumentMatchers.{any, eq => eqTo}
-  import org.mockito.Mockito.when
+  import org.mockito.Mockito.{verify, when}
   import play.twirl.api.Html
 
   implicit val appConfig: FrontendAppConfig = mock[FrontendAppConfig]
 
-  private val stubView      = mock[SubcontractorsLandingPageView]
-  private val stubContent   = "Subcontractors Landing Page"
-  private val cisAccountUrl = "/manage-example"
+  private val stubView                    = mock[SubcontractorsLandingPageView]
+  private val stubContent                 = "Subcontractors Landing Page"
+  private val cisAccountUrl               = "/manage-example"
+  private val addSubcontractorUrl         = "/subcontractor"
+  private val addSubcontractorMultiTabUrl = s"/subcontractor/add/type-of-subcontractor/start/$cisId"
 
   when(appConfig.constructionIndustryOrgAccountUrl)
     .thenReturn(cisAccountUrl)
+  when(appConfig.cisTypeOfSubcontractorUrl)
+    .thenReturn(addSubcontractorUrl)
+  when(appConfig.cisTypeOfSubcontractorMultiTabUrl(cisId))
+    .thenReturn(addSubcontractorMultiTabUrl)
 
   when(
-    stubView.apply(eqTo(cisAccountUrl))(
+    stubView.apply(eqTo(cisAccountUrl), any[String])(
       any[Request[_]],
       any[Messages]
     )
@@ -51,7 +57,9 @@ class SubcontractorsLandingPageControllerSpec extends UnitSpec {
 
   "SubcontractorsLandingPageController" - {
 
-    "must return OK and the correct view for a GET" in {
+    "must return OK and the correct view for a GET when multi-tab is disabled" in {
+      when(appConfig.multiTabEnabled).thenReturn(false)
+
       val userAnswers = emptyUserAnswers
         .set(CisIdPage, cisId)
         .success
@@ -63,6 +71,38 @@ class SubcontractorsLandingPageControllerSpec extends UnitSpec {
 
       status(result) mustBe OK
       contentAsString(result) mustEqual stubContent
+
+      verify(stubView).apply(
+        eqTo(cisAccountUrl),
+        eqTo(addSubcontractorUrl)
+      )(
+        any[Request[_]],
+        any[Messages]
+      )
+    }
+
+    "must use the scoped add subcontractor URL when multi-tab is enabled" in {
+      when(appConfig.multiTabEnabled).thenReturn(true)
+
+      val userAnswers = emptyUserAnswers
+        .set(CisIdPage, "other-cis-id")
+        .success
+        .value
+
+      mockControllerComponents.setUserAnswers(Some(userAnswers))
+
+      val result = controllerUnderTest.onPageLoad(cisId)(FakeRequest())
+
+      status(result) mustBe OK
+      contentAsString(result) mustEqual stubContent
+
+      verify(stubView).apply(
+        eqTo(cisAccountUrl),
+        eqTo(addSubcontractorMultiTabUrl)
+      )(
+        any[Request[_]],
+        any[Messages]
+      )
     }
   }
 }

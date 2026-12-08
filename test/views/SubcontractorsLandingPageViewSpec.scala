@@ -31,7 +31,8 @@ class SubcontractorsLandingPageViewSpec extends SpecBase {
 
     "must render the correct title, heading, paragraphs and links" in new Setup {
       val cisAccountUrl               = "/manage-example"
-      val html: HtmlFormat.Appendable = view(cisAccountUrl)
+      val addSubcontractorUrl         = "/subcontractor/add/type-of-subcontractor/start/90063"
+      val html: HtmlFormat.Appendable = view(cisAccountUrl, addSubcontractorUrl)
       val doc: Document               = Jsoup.parse(html.body)
 
       doc.title                                 must include(messages("subcontractorsLandingPage.title"))
@@ -40,6 +41,7 @@ class SubcontractorsLandingPageViewSpec extends SpecBase {
       doc.getElementsByClass("govuk-link").text must include(messages("subcontractorsLandingPage.hint.link"))
       doc.getElementsByClass("govuk-link").text must include(messages("subcontractorsLandingPage.addSubcontractors"))
       doc.select("p").text                      must include(messages("subcontractorsLandingPage.addSubcontractors.p1"))
+      doc.select("a#add-new-subcontractor").attr("href") mustEqual addSubcontractorUrl
       doc.getElementsByClass("govuk-link").text must include(messages("subcontractorsLandingPage.verifySubcontractors"))
       doc.select("p").text                      must include(messages("subcontractorsLandingPage.verifySubcontractors.p1"))
       doc.getElementsByClass("govuk-link").text must include(messages("subcontractorsLandingPage.viewSubcontractors"))

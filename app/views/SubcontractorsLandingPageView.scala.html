@@ -31,7 +31,7 @@
     ptaCard: PtaCard
 )
 
-@(cisAccountUrl: String)(implicit request: Request[_], messages: Messages)
+@(cisAccountUrl: String, addSubcontractorUrl: String)(implicit request: Request[_], messages: Messages)
 
 @sidebar = {
     @aside("contractorLanding.sidebar.title", nav(Seq(
@@ -63,7 +63,7 @@
     @twoColumnGrid(
         ptaCard(
             title = messages("subcontractorsLandingPage.addSubcontractors"),
-            link = config.cisTypeOfSubcontractorUrl,
+            link = addSubcontractorUrl,
             content = Html(messages("subcontractorsLandingPage.addSubcontractors.p1")),
             id = Some("add-new-subcontractor")
         ),
