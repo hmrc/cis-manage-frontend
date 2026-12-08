@@ -41,7 +41,7 @@ class SubcontractorsLandingPageControllerSpec extends UnitSpec {
     .thenReturn(cisAccountUrl)
 
   when(
-    stubView.apply(eqTo(cisAccountUrl), any[String])(
+    stubView.apply(eqTo(cisAccountUrl), any[String], any[String])(
       any[Request[_]],
       any[Messages]
     )
@@ -69,7 +69,8 @@ class SubcontractorsLandingPageControllerSpec extends UnitSpec {
 
       verify(stubView).apply(
         eqTo(cisAccountUrl),
-        eqTo(controllers.subcontractors.routes.GetSubcontractorListController.onPageLoad().url)
+        eqTo(controllers.subcontractors.routes.GetSubcontractorListController.onPageLoad().url),
+        eqTo(controllers.verify.routes.VerificationHistorySelectTaxYearController.onPageLoadForInstance(cisId).url)
       )(
         any[Request[_]],
         any[Messages]
@@ -93,7 +94,8 @@ class SubcontractorsLandingPageControllerSpec extends UnitSpec {
 
       verify(stubView).apply(
         eqTo(cisAccountUrl),
-        eqTo(controllers.subcontractors.routes.GetSubcontractorListController.onPageLoadForInstance(cisId).url)
+        eqTo(controllers.subcontractors.routes.GetSubcontractorListController.onPageLoadForInstance(cisId).url),
+        eqTo(controllers.verify.routes.VerificationHistorySelectTaxYearController.onPageLoadForInstance(cisId).url)
       )(
         any[Request[_]],
         any[Messages]

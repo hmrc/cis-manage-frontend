@@ -32,7 +32,10 @@ class SubcontractorsLandingPageViewSpec extends SpecBase {
     "must render the correct title, heading, paragraphs and links" in new Setup {
       val cisAccountUrl               = "/manage-example"
       val viewSubcontractorsUrl       = controllers.subcontractors.routes.GetSubcontractorListController.onPageLoad().url
-      val html: HtmlFormat.Appendable = view(cisAccountUrl, viewSubcontractorsUrl)
+      val verificationHistoryUrl      = controllers.verify.routes.VerificationHistorySelectTaxYearController
+        .onPageLoadForInstance("90063")
+        .url
+      val html: HtmlFormat.Appendable = view(cisAccountUrl, viewSubcontractorsUrl, verificationHistoryUrl)
       val doc: Document               = Jsoup.parse(html.body)
 
       doc.title                                 must include(messages("subcontractorsLandingPage.title"))
@@ -50,6 +53,7 @@ class SubcontractorsLandingPageViewSpec extends SpecBase {
         messages("subcontractorsLandingPage.viewVerificationHistory")
       )
       doc.select("p").text                      must include(messages("subcontractorsLandingPage.viewVerificationHistory.p1"))
+      doc.select("a#review-your-verification-history").attr("href") mustEqual verificationHistoryUrl
       doc.getElementsByClass("govuk-link").text must include(messages("subcontractorsLandingPage.checkResults"))
       doc.select("p").text                      must include(messages("subcontractorsLandingPage.checkResults.p1"))
       doc.select("a#check-results").attr("href") mustEqual
@@ -68,7 +72,10 @@ class SubcontractorsLandingPageViewSpec extends SpecBase {
       val viewSubcontractorsUrl       = controllers.subcontractors.routes.GetSubcontractorListController
         .onPageLoadForInstance(instanceId)
         .url
-      val html: HtmlFormat.Appendable = view(cisAccountUrl, viewSubcontractorsUrl)
+      val verificationHistoryUrl      = controllers.verify.routes.VerificationHistorySelectTaxYearController
+        .onPageLoadForInstance(instanceId)
+        .url
+      val html: HtmlFormat.Appendable = view(cisAccountUrl, viewSubcontractorsUrl, verificationHistoryUrl)
       val doc: Document               = Jsoup.parse(html.body)
 
       doc.select("a#view-your-subcontractors").attr("href") mustEqual viewSubcontractorsUrl

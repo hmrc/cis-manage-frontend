@@ -48,6 +48,9 @@ class SubcontractorsLandingPageController @Inject() (
           controllers.subcontractors.routes.GetSubcontractorListController.onPageLoad().url
         }
 
-      Ok(view(cisAccountUrl, viewSubcontractorsUrl))
+      val verificationHistoryUrl =
+        controllers.verify.routes.VerificationHistorySelectTaxYearController.onPageLoadForInstance(instanceId).url
+
+      Ok(view(cisAccountUrl, viewSubcontractorsUrl, verificationHistoryUrl))
     }
 }
