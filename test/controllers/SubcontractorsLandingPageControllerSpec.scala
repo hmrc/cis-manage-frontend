@@ -26,8 +26,9 @@ import play.api.test.Helpers.*
 import views.html.SubcontractorsLandingPageView
 
 class SubcontractorsLandingPageControllerSpec extends UnitSpec {
+
   import org.mockito.ArgumentMatchers.{any, eq => eqTo}
-  import org.mockito.Mockito.when
+  import org.mockito.Mockito.{verify, when}
   import play.twirl.api.Html
 
   implicit val appConfig: FrontendAppConfig = mock[FrontendAppConfig]
@@ -40,7 +41,7 @@ class SubcontractorsLandingPageControllerSpec extends UnitSpec {
     .thenReturn(cisAccountUrl)
 
   when(
-    stubView.apply(eqTo(cisAccountUrl))(
+    stubView.apply(eqTo(cisAccountUrl), any[String])(
       any[Request[_]],
       any[Messages]
     )
@@ -52,6 +53,8 @@ class SubcontractorsLandingPageControllerSpec extends UnitSpec {
   "SubcontractorsLandingPageController" - {
 
     "must return OK and the correct view for a GET" in {
+      when(appConfig.multiTabEnabled).thenReturn(false)
+
       val userAnswers = emptyUserAnswers
         .set(CisIdPage, cisId)
         .success
@@ -63,6 +66,38 @@ class SubcontractorsLandingPageControllerSpec extends UnitSpec {
 
       status(result) mustBe OK
       contentAsString(result) mustEqual stubContent
+
+      verify(stubView).apply(
+        eqTo(cisAccountUrl),
+        eqTo(controllers.subcontractors.routes.GetSubcontractorListController.onPageLoad().url)
+      )(
+        any[Request[_]],
+        any[Messages]
+      )
+    }
+
+    "must use the scoped view subcontractors URL when multi-tab is enabled" in {
+      when(appConfig.multiTabEnabled).thenReturn(true)
+
+      val userAnswers = emptyUserAnswers
+        .set(CisIdPage, cisId)
+        .success
+        .value
+
+      mockControllerComponents.setUserAnswers(Some(userAnswers))
+
+      val result = controllerUnderTest.onPageLoad(cisId)(FakeRequest())
+
+      status(result) mustBe OK
+      contentAsString(result) mustEqual stubContent
+
+      verify(stubView).apply(
+        eqTo(cisAccountUrl),
+        eqTo(controllers.subcontractors.routes.GetSubcontractorListController.onPageLoadForInstance(cisId).url)
+      )(
+        any[Request[_]],
+        any[Messages]
+      )
     }
   }
 }

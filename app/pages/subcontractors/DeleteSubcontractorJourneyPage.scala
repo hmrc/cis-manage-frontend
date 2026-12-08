@@ -20,6 +20,16 @@ import models.subcontractors.DeleteSubcontractorJourneyData
 import pages.QuestionPage
 import play.api.libs.json.JsPath
 
+case class DeleteSubcontractorJourneyPage(
+  instanceId: String,
+  subbieResourceRef: Long
+) extends QuestionPage[DeleteSubcontractorJourneyData] {
+
+  override def path: JsPath = JsPath \ toString \ instanceId \ subbieResourceRef.toString
+
+  override def toString: String = "deleteSubcontractorJourneys"
+}
+
 case object DeleteSubcontractorJourneyPage extends QuestionPage[DeleteSubcontractorJourneyData] {
 
   override def path: JsPath =

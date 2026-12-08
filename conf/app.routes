@@ -16,13 +16,29 @@ GET   /check-your-answers  controllers.CheckYourAnswersController.onPageLoad()
 GET   /subcontractors/delete-subcontractor/:verificationNumber  controllers.subcontractors.DeleteSubcontractorYesNoController.onPageLoad(verificationNumber: Long, mode: Mode = NormalMode)
 POST  /subcontractors/delete-subcontractor/:verificationNumber  controllers.subcontractors.DeleteSubcontractorYesNoController.onSubmit(verificationNumber: Long, mode: Mode = NormalMode)
 
+# Multi-tab
+GET   /subcontractors/:instanceId/delete-subcontractor/:subbieResourceRef  controllers.subcontractors.DeleteSubcontractorYesNoController.onPageLoadForInstance(instanceId: String, subbieResourceRef: Long, mode: Mode = NormalMode)
+POST  /subcontractors/:instanceId/delete-subcontractor/:subbieResourceRef  controllers.subcontractors.DeleteSubcontractorYesNoController.onSubmitForInstance(instanceId: String, subbieResourceRef: Long, mode: Mode = NormalMode)
+
 GET   /subcontractors/subcontractor-deleted  controllers.subcontractors.SubcontractorDeletedConfirmationController.onPageLoad()
+
+# Multi-tab
+GET  /subcontractors/:instanceId/subcontractor-deleted/:subbieResourceRef  controllers.subcontractors.SubcontractorDeletedConfirmationController.onPageLoadForInstance(instanceId: String, subbieResourceRef: Long)
 
 GET   /subcontractors/cannot-delete-subcontractor-warning  controllers.subcontractors.CannotDeleteSubcontractorController.onPageLoad()
 
+# Multi-tab
+GET  /subcontractors/:instanceId/cannot-delete-subcontractor-warning/:subbieResourceRef  controllers.subcontractors.CannotDeleteSubcontractorController.onPageLoadForInstance(instanceId: String, subbieResourceRef: Long)
+
 GET   /subcontractors/no-subcontractors-to-view  controllers.subcontractors.NoSubcontractorsExistController.onPageLoad()
 
+# Multi-tab
+GET  /subcontractors/:instanceId/no-subcontractors-to-view  controllers.subcontractors.NoSubcontractorsExistController.onPageLoadForInstance(instanceId: String)
+
 GET   /subcontractors/:subbieResourceRef/delete-status  controllers.subcontractors.GetSubcontractorForDeleteController.onPageLoad(subbieResourceRef: Long)
+
+# Multi-tab
+GET  /subcontractors/:instanceId/:subbieResourceRef/delete-status  controllers.subcontractors.GetSubcontractorForDeleteController.onPageLoadForInstance(instanceId: String, subbieResourceRef: Long)
 
 GET   /authorisation-check-in-progress                        controllers.SecurityCheckController.onPageLoad()
 GET   /authorisation-check-in-progress/client-list/:returnTo  controllers.SecurityCheckController.onClientListCheck(returnTo: String, instanceId: Option[String] ?= None, mode: Option[String] ?= None)
@@ -33,7 +49,15 @@ POST  /subcontractors/:instanceId/your-subcontractors         controllers.subcon
 GET   /subcontractors/:instanceId/change-your-subcontractors  controllers.subcontractors.SubcontractorsListController.onPageLoad(instanceId: String, mode: Mode = CheckMode, page: Int ?= 1)
 POST  /subcontractors/:instanceId/change-your-subcontractors  controllers.subcontractors.SubcontractorsListController.onSubmit(instanceId: String, mode: Mode = CheckMode, page: Int ?= 1)
 
-GET   /subcontractors/retrieve  controllers.subcontractors.GetSubcontractorListController.onPageLoad()
+# Multi-tab
+GET   /subcontractors/:instanceId/view-your-subcontractors         controllers.subcontractors.SubcontractorsListController.onPageLoadForInstance(instanceId: String, mode: Mode = NormalMode, page: Int ?= 1)
+POST  /subcontractors/:instanceId/view-your-subcontractors         controllers.subcontractors.SubcontractorsListController.onSubmitForInstance(instanceId: String, mode: Mode = NormalMode, page: Int ?= 1)
+GET   /subcontractors/:instanceId/change-view-your-subcontractors  controllers.subcontractors.SubcontractorsListController.onPageLoadForInstance(instanceId: String, mode: Mode = CheckMode, page: Int ?= 1)
+POST  /subcontractors/:instanceId/change-view-your-subcontractors  controllers.subcontractors.SubcontractorsListController.onSubmitForInstance(instanceId: String, mode: Mode = CheckMode, page: Int ?= 1)
+
+GET   /subcontractors/retrieve                                controllers.subcontractors.GetSubcontractorListController.onPageLoad()
+# Multi-tab
+GET  /subcontractors/:instanceId/get-subcontractor-list       controllers.subcontractors.GetSubcontractorListController.onPageLoadForInstance(instanceId: String)
 
 # Errors & Auth
 GET  /there-is-a-problem               controllers.JourneyRecoveryController.onPageLoad(continueUrl: Option[RedirectUrl] ?= None)

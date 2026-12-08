@@ -43,5 +43,64 @@ class SubcontractorListPageSpec extends SpecBase {
 
       SubcontractorListPage.format.reads(json).get mustEqual response
     }
+
+    "scoped subcontractor list page" - {
+
+      val instanceId      = "123"
+      val otherInstanceId = "456"
+
+      val page      = SubcontractorListPage(instanceId)
+      val otherPage = SubcontractorListPage(otherInstanceId)
+
+      val response = GetSubcontractorListResponse(Seq.empty)
+
+      "must have the expected scoped path" in {
+        page.path mustEqual (JsPath \ "subcontractorLists" \ instanceId)
+
+        otherPage.path mustEqual (JsPath \ "subcontractorLists" \ otherInstanceId)
+      }
+
+      "must have the expected scoped name" in {
+        page.toString mustEqual "subcontractorLists"
+      }
+
+      "must serialise and deserialise a scoped subcontractor list response" in {
+        val json = page.format.writes(response)
+
+        page.format.reads(json).get mustEqual response
+      }
+
+      "must store and remove subcontractor lists independently of other contractors and the legacy page" in {
+        val userAnswers =
+          emptyUserAnswers
+            .set(page, response)
+            .success
+            .value
+
+        userAnswers.get(page) mustBe Some(response)
+        userAnswers.get(otherPage) mustBe None
+        userAnswers.get(SubcontractorListPage) mustBe None
+
+        val updatedAnswers =
+          userAnswers
+            .set(otherPage, response)
+            .success
+            .value
+            .set(SubcontractorListPage, response)
+            .success
+            .value
+
+        updatedAnswers.get(page) mustBe Some(response)
+        updatedAnswers.get(otherPage) mustBe Some(response)
+        updatedAnswers.get(SubcontractorListPage) mustBe Some(response)
+
+        val removedAnswers =
+          updatedAnswers.remove(page).success.value
+
+        removedAnswers.get(page) mustBe None
+        removedAnswers.get(otherPage) mustBe Some(response)
+        removedAnswers.get(SubcontractorListPage) mustBe Some(response)
+      }
+    }
   }
 }
