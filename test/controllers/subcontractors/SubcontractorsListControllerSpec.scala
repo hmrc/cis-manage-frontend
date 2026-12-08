@@ -1121,6 +1121,32 @@ class SubcontractorsListControllerSpec extends SpecBase with MockitoSugar {
             routes.NoSubcontractorsExistController.onPageLoadForInstance(cisId).url
         }
       }
+
+      "must redirect to scoped no subcontractors exist for a POST when the scoped list is empty" in {
+        val userAnswers = userAnswersWithOtherContractor
+          .set(SubcontractorListPage(cisId), GetSubcontractorListResponse(Seq.empty))
+          .success
+          .value
+
+        val application = applicationBuilder(
+          userAnswers = Some(userAnswers),
+          isAgent = true
+        ).build()
+
+        running(application) {
+          val request = FakeRequest(
+            POST,
+            routes.SubcontractorsListController.onSubmitForInstance(cisId, mode).url
+          ).withFormUrlEncodedBody("searchTerm" -> "Alan")
+
+          val result = route(application, request).value
+
+          status(result) mustEqual SEE_OTHER
+
+          redirectLocation(result).value mustEqual
+            routes.NoSubcontractorsExistController.onPageLoadForInstance(cisId).url
+        }
+      }
     }
   }
 }

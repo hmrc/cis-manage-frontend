@@ -25,7 +25,9 @@ case class DeleteSubcontractorJourneyPage(
   subbieResourceRef: Long
 ) extends QuestionPage[DeleteSubcontractorJourneyData] {
 
-  override def path: JsPath = JsPath \ "deleteSubcontractorJourneys" \ instanceId \ subbieResourceRef.toString
+  override def path: JsPath = JsPath \ toString \ instanceId \ subbieResourceRef.toString
+
+  override def toString: String = "deleteSubcontractorJourneys"
 }
 
 case object DeleteSubcontractorJourneyPage extends QuestionPage[DeleteSubcontractorJourneyData] {

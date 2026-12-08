@@ -657,7 +657,7 @@ class SubcontractorsListController @Inject() (
       implicit val lang: Lang = messagesApi.preferred(request).lang
 
       rowsFromUserAnswers(request.userAnswers, instanceId, useScopedRoutes = true) match {
-        case Some(allRows) =>
+        case Some(allRows) if allRows.nonEmpty =>
           val formData =
             request.body.asFormUrlEncoded.getOrElse(Map.empty)
 
@@ -687,6 +687,9 @@ class SubcontractorsListController @Inject() (
                   useScopedRoutes = true
                 )
             )
+
+        case Some(_) =>
+          Redirect(routes.NoSubcontractorsExistController.onPageLoadForInstance(instanceId))
 
         case None =>
           logger.error(
