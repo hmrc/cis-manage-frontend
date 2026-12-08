@@ -29,14 +29,14 @@ class SubcontractorsLandingPageControllerSpec extends UnitSpec {
 
   import org.mockito.ArgumentCaptor
   import org.mockito.ArgumentMatchers.any
-  import org.mockito.Mockito.{verify, when}
+  import org.mockito.Mockito.{clearInvocations, verify, when}
   import play.twirl.api.Html
 
   implicit val appConfig: FrontendAppConfig = mock[FrontendAppConfig]
 
-  private val stubView                   = mock[SubcontractorsLandingPageView]
-  private val stubContent                = "Subcontractors Landing Page"
-  private val cisAccountUrl              = "/manage-example"
+  private val stubView                    = mock[SubcontractorsLandingPageView]
+  private val stubContent                 = "Subcontractors Landing Page"
+  private val cisAccountUrl               = "/manage-example"
   private val addSubcontractorUrl         = "/subcontractor"
   private val addSubcontractorMultiTabUrl = s"/subcontractor/add/type-of-subcontractor/start/$cisId"
 
@@ -66,6 +66,8 @@ class SubcontractorsLandingPageControllerSpec extends UnitSpec {
   "SubcontractorsLandingPageController" - {
 
     "must return OK and use legacy subcontractor URLs when multi-tab is disabled" in {
+      clearInvocations(stubView)
+
       when(appConfig.multiTabEnabled).thenReturn(false)
 
       val userAnswers = emptyUserAnswers
@@ -104,6 +106,8 @@ class SubcontractorsLandingPageControllerSpec extends UnitSpec {
     }
 
     "must use scoped view and add subcontractor URLs when multi-tab is enabled" in {
+      clearInvocations(stubView)
+
       when(appConfig.multiTabEnabled).thenReturn(true)
 
       val userAnswers = emptyUserAnswers

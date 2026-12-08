@@ -30,9 +30,9 @@ class SubcontractorsLandingPageViewSpec extends SpecBase {
   "SubcontractorsLandingPageView" - {
 
     "must render the correct title, heading, paragraphs and links" in new Setup {
-      val cisAccountUrl              = "/manage-example"
-      val viewSubcontractorsUrl      = controllers.subcontractors.routes.GetSubcontractorListController.onPageLoad().url
-      val addSubcontractorUrl        = app.injector.instanceOf[config.FrontendAppConfig].cisTypeOfSubcontractorUrl
+      val cisAccountUrl               = "/manage-example"
+      val viewSubcontractorsUrl       = controllers.subcontractors.routes.GetSubcontractorListController.onPageLoad().url
+      val addSubcontractorUrl         = app.injector.instanceOf[config.FrontendAppConfig].cisTypeOfSubcontractorUrl
       val html: HtmlFormat.Appendable = view(cisAccountUrl, viewSubcontractorsUrl, addSubcontractorUrl)
       val doc: Document               = Jsoup.parse(html.body)
 
@@ -65,12 +65,12 @@ class SubcontractorsLandingPageViewSpec extends SpecBase {
     }
 
     "must render the scoped view and add subcontractor links" in new Setup {
-      val cisAccountUrl              = "/manage-example"
-      val instanceId                 = "90063"
-      val viewSubcontractorsUrl      = controllers.subcontractors.routes.GetSubcontractorListController
+      val cisAccountUrl               = "/manage-example"
+      val instanceId                  = "90063"
+      val viewSubcontractorsUrl       = controllers.subcontractors.routes.GetSubcontractorListController
         .onPageLoadForInstance(instanceId)
         .url
-      val addSubcontractorUrl        = s"/subcontractor/add/type-of-subcontractor/start/$instanceId"
+      val addSubcontractorUrl         = s"/subcontractor/add/type-of-subcontractor/start/$instanceId"
       val html: HtmlFormat.Appendable = view(cisAccountUrl, viewSubcontractorsUrl, addSubcontractorUrl)
       val doc: Document               = Jsoup.parse(html.body)
 
