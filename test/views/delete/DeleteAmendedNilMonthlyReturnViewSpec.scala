@@ -59,7 +59,7 @@ class DeleteAmendedNilMonthlyReturnViewSpec extends SpecBase {
 
     "must pre-populate the form when user has previously answered 'true'" in new Setup {
       val filledForm = form.fill(true)
-      val filledHtml = view(filledForm, monthYear, NormalMode)
+      val filledHtml = view(filledForm, monthYear, NormalMode, "1", 3000L)
       val doc        = Jsoup.parse(filledHtml.toString)
 
       doc.select("input[value=true]").hasAttr("checked") mustBe true
@@ -68,7 +68,7 @@ class DeleteAmendedNilMonthlyReturnViewSpec extends SpecBase {
 
     "must pre-populate the form when user has previously answered 'false'" in new Setup {
       val filledForm = form.fill(false)
-      val filledHtml = view(filledForm, monthYear, NormalMode)
+      val filledHtml = view(filledForm, monthYear, NormalMode, "1", 3000L)
       val doc        = Jsoup.parse(filledHtml.toString)
 
       doc.select("input[value=true]").hasAttr("checked") mustBe false
@@ -89,6 +89,6 @@ class DeleteAmendedNilMonthlyReturnViewSpec extends SpecBase {
     )
 
     val monthYear                   = "March 2026"
-    val html: HtmlFormat.Appendable = view(form, monthYear, NormalMode)
+    val html: HtmlFormat.Appendable = view(form, monthYear, NormalMode, "1", 3000L)
   }
 }

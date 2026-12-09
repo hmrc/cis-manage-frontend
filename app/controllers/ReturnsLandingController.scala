@@ -51,7 +51,7 @@ class ReturnsLandingController @Inject() (
     (identify
       andThen getData
       andThen requireData
-      andThen authorisationGuard.forInstanceId(instanceId)).async { implicit request =>
+      andThen authorisationGuard.forAuthorisedInstanceId(instanceId)).async { implicit request =>
       updateContractorNameFromQueryParam(request.userAnswers)
         .flatMap { userAnswers =>
           service

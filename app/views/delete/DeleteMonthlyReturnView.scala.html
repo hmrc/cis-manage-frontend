@@ -15,6 +15,7 @@
  *@
 
 @import viewmodels.LegendSize
+@import play.api.mvc.Call
 
 
 @this(
@@ -25,11 +26,11 @@
     govukButton: GovukButton
 )
 
-@(form: Form[_], monthYear: String, mode: Mode)(implicit request: Request[_], messages: Messages)
+@(form: Form[_], monthYear: String, mode: Mode, action: Call = controllers.delete.routes.DeleteMonthlyReturnController.onSubmit())(implicit request: Request[_], messages: Messages)
 
 @layout(pageTitle = title(form, messages("delete.deleteMonthlyReturn.title", monthYear))) {
 
-    @formHelper(action = controllers.delete.routes.DeleteMonthlyReturnController.onSubmit(), Symbol("autoComplete") -> "off") {
+    @formHelper(action = action, Symbol("autoComplete") -> "off") {
 
         @if(form.errors.nonEmpty) {
             @govukErrorSummary(ErrorSummaryViewModel(form, errorLinkOverrides = Map("value" -> "value_0")))

@@ -20,12 +20,15 @@ import models.requests.DataRequest
 import play.api.mvc.ActionFilter
 import scala.concurrent.ExecutionContext
 
-class FakeSchemeAuthorisationGuard(using ExecutionContext) extends SchemeAuthorisationGuard(null, null, null) {
+class FakeSchemeAuthorisationGuard(using ExecutionContext) extends SchemeAuthorisationGuard(null, null, null, null) {
 
   private val passThroughFilter =
     new PassThroughFilter[DataRequest]
 
   override def forInstanceId(instanceId: String): ActionFilter[DataRequest] =
+    passThroughFilter
+
+  override def forAuthorisedInstanceId(instanceId: String): ActionFilter[DataRequest] =
     passThroughFilter
 
   override def validateCachedInstanceId(instanceId: String): ActionFilter[DataRequest] =

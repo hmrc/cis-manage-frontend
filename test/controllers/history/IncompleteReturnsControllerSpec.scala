@@ -19,7 +19,7 @@ package controllers.history
 import base.SpecBase
 import config.FrontendAppConfig
 import models.{Deletable, NotDeletable, UnsubmittedMonthlyReturnsRow, UserAnswers}
-import org.mockito.ArgumentMatchers.any
+import org.mockito.ArgumentMatchers.{any, eq => eqTo}
 import org.mockito.Mockito.*
 import org.scalatestplus.mockito.MockitoSugar
 import pages.CisIdPage
@@ -58,7 +58,7 @@ class IncompleteReturnsControllerSpec extends SpecBase with MockitoSugar {
         )
       )
 
-      when(mockService.getUnsubmittedMonthlyReturnRows(any[String])(any[HeaderCarrier], any[Lang]()))
+      when(mockService.getUnsubmittedMonthlyReturnRowsForInstance(any[String])(any[HeaderCarrier], any[Lang]()))
         .thenReturn(Future.successful(rows))
 
       val userAnswers = emptyUserAnswers.set(CisIdPage, "1234567890").success.value
@@ -68,7 +68,7 @@ class IncompleteReturnsControllerSpec extends SpecBase with MockitoSugar {
         .build()
 
       running(application) {
-        val request = FakeRequest(GET, routes.IncompleteReturnsController.onPageLoad().url)
+        val request = FakeRequest(GET, routes.IncompleteReturnsController.onPageLoadForInstance("1234567890").url)
 
         val result = route(application, request).value
 
@@ -77,14 +77,14 @@ class IncompleteReturnsControllerSpec extends SpecBase with MockitoSugar {
         status(result) mustEqual OK
         contentAsString(result) mustEqual view(rows)(request, messages(application)).toString
 
-        verify(mockService).getUnsubmittedMonthlyReturnRows(any[String])(any[HeaderCarrier], any[Lang]())
+        verify(mockService).getUnsubmittedMonthlyReturnRowsForInstance(any[String])(any[HeaderCarrier], any[Lang]())
       }
     }
 
     "must redirect to NoIncompleteReturnsController when there are no incomplete returns" in {
       val mockService = mock[ManageService]
 
-      when(mockService.getUnsubmittedMonthlyReturnRows(any[String])(any[HeaderCarrier], any[Lang]()))
+      when(mockService.getUnsubmittedMonthlyReturnRowsForInstance(any[String])(any[HeaderCarrier], any[Lang]()))
         .thenReturn(Future.successful(Seq.empty))
 
       val userAnswers = emptyUserAnswers.set(CisIdPage, "123").success.value
@@ -94,15 +94,15 @@ class IncompleteReturnsControllerSpec extends SpecBase with MockitoSugar {
         .build()
 
       running(application) {
-        val request = FakeRequest(GET, routes.IncompleteReturnsController.onPageLoad().url)
+        val request = FakeRequest(GET, routes.IncompleteReturnsController.onPageLoadForInstance("123").url)
 
         val result = route(application, request).value
 
         status(result) mustEqual SEE_OTHER
         redirectLocation(result).value mustEqual
-          controllers.history.routes.NoIncompleteReturnsController.onPageLoad().url
+          controllers.history.routes.NoIncompleteReturnsController.onPageLoadForInstance("123").url
 
-        verify(mockService).getUnsubmittedMonthlyReturnRows(any[String])(any[HeaderCarrier], any[Lang]())
+        verify(mockService).getUnsubmittedMonthlyReturnRowsForInstance(any[String])(any[HeaderCarrier], any[Lang]())
       }
     }
   }
@@ -354,6 +354,49 @@ class IncompleteReturnsControllerSpec extends SpecBase with MockitoSugar {
           .url
       }
     }
+
+    "must redirect a scoped delete to the matching scoped controller when multi-tab is disabled" in {
+      val mockManageService     = mock[ManageService]
+      val mockSessionRepository = mock[SessionRepository]
+      val record                = UnsubmittedMonthlyReturnsRow(
+        monthlyReturnId = monthlyReturnId,
+        taxYear = 2026,
+        taxMonth = 4,
+        returnType = ReturnTypeViewModel.Standard,
+        status = StatusViewModel.InProgress,
+        lastUpdate = None,
+        amendment = Some("N"),
+        deletable = true
+      )
+
+      when(
+        mockManageService.checkUnsubmittedMonthlyReturnDeletion(any[String], any[Long])(
+          any[HeaderCarrier]
+        )
+      ).thenReturn(Future.successful(Deletable(record)))
+
+      val application =
+        applicationBuilder(userAnswers = Some(userAnswersWithCisId))
+          .overrides(
+            bind[SessionRepository].toInstance(mockSessionRepository),
+            bind[ManageService].toInstance(mockManageService)
+          )
+          .build()
+
+      running(application) {
+        val request = FakeRequest(
+          GET,
+          routes.IncompleteReturnsController.onDeleteRedirectForInstance("1", monthlyReturnId).url
+        )
+        val result  = route(application, request).value
+
+        status(result) mustEqual SEE_OTHER
+        redirectLocation(result).value mustEqual
+          controllers.delete.routes.DeleteMonthlyReturnController.onPageLoadForInstance("1", monthlyReturnId).url
+      }
+
+      verifyNoInteractions(mockSessionRepository)
+    }
   }
 
   "IncompleteReturnsController.onContinueRedirect" - {
@@ -476,6 +519,51 @@ class IncompleteReturnsControllerSpec extends SpecBase with MockitoSugar {
 
         status(result) mustEqual SEE_OTHER
         redirectLocation(result).value mustEqual "/continue/multi-tab"
+      }
+    }
+
+    "must continue a return using the requested instance id" in {
+      val mockManageService            = mock[ManageService]
+      val mockSessionRepository        = mock[SessionRepository]
+      val appConfig: FrontendAppConfig = mock[FrontendAppConfig]
+      val record                       = UnsubmittedMonthlyReturnsRow(
+        monthlyReturnId = monthlyReturnId,
+        taxYear = 2026,
+        taxMonth = 4,
+        returnType = ReturnTypeViewModel.Standard,
+        status = StatusViewModel.InProgress,
+        lastUpdate = None,
+        amendment = Some("N"),
+        deletable = true
+      )
+
+      when(appConfig.multiTabEnabled).thenReturn(false)
+      when(appConfig.continueReturnJourneyUrl(eqTo("requested-instance"), eqTo("2026"), eqTo("4")))
+        .thenReturn("/continue/requested-instance")
+      when(
+        mockManageService.checkUnsubmittedMonthlyReturnDeletion(eqTo("requested-instance"), eqTo(monthlyReturnId))(
+          any[HeaderCarrier]
+        )
+      ).thenReturn(Future.successful(Deletable(record)))
+
+      val application =
+        applicationBuilder(userAnswers = Some(userAnswersWithCisId))
+          .overrides(
+            bind[ManageService].toInstance(mockManageService),
+            bind[SessionRepository].toInstance(mockSessionRepository),
+            bind[FrontendAppConfig].toInstance(appConfig)
+          )
+          .build()
+
+      running(application) {
+        val request = FakeRequest(
+          GET,
+          routes.IncompleteReturnsController.onContinueRedirectForInstance("requested-instance", monthlyReturnId).url
+        )
+        val result  = route(application, request).value
+
+        status(result) mustEqual SEE_OTHER
+        redirectLocation(result).value mustEqual "/continue/requested-instance"
       }
     }
   }

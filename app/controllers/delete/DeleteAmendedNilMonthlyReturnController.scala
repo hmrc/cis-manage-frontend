@@ -18,29 +18,32 @@ package controllers.delete
 
 import controllers.actions.*
 import forms.delete.DeleteAmendedNilMonthlyReturnFormProvider
-import models.{Deletable, Mode}
+import models.{Deletable, Mode, UnsubmittedMonthlyReturnsRow}
 import pages.CisIdPage
+import queries.delete.UnsubmittedMonthlyReturnToDeleteQuery
+import repositories.SessionRepository
 import pages.delete.DeleteAmendedNilMonthlyReturnPage
 import play.api.Logging
 import play.api.data.Form
 import play.api.i18n.{I18nSupport, MessagesApi}
 import play.api.mvc.{Action, AnyContent, MessagesControllerComponents}
-import queries.delete.UnsubmittedMonthlyReturnToDeleteQuery
-import repositories.SessionRepository
 import services.ManageService
 import uk.gov.hmrc.play.bootstrap.frontend.controller.FrontendBaseController
+import viewmodels.ReturnTypeViewModel
 import views.html.delete.DeleteAmendedNilMonthlyReturnView
 
 import javax.inject.Inject
 import scala.concurrent.{ExecutionContext, Future}
+import scala.util.control.NonFatal
 
 class DeleteAmendedNilMonthlyReturnController @Inject() (
   override val messagesApi: MessagesApi,
-  sessionRepository: SessionRepository,
   identify: IdentifierAction,
   getData: DataRetrievalAction,
   requireData: DataRequiredAction,
   deletableReturnAction: DeletableReturnAction,
+  sessionRepository: SessionRepository,
+  authorisationGuard: SchemeAuthorisationGuard,
   service: ManageService,
   formProvider: DeleteAmendedNilMonthlyReturnFormProvider,
   val controllerComponents: MessagesControllerComponents,
@@ -54,70 +57,170 @@ class DeleteAmendedNilMonthlyReturnController @Inject() (
 
   def onPageLoad(mode: Mode): Action[AnyContent] =
     (identify andThen getData andThen requireData andThen deletableReturnAction) { implicit request =>
-      val preparedForm = request.userAnswers.get(DeleteAmendedNilMonthlyReturnPage) match {
-        case None        => form
-        case Some(value) => form.fill(value)
+      request.userAnswers.get(CisIdPage) match {
+        case Some(instanceId) =>
+          Ok(
+            view(
+              form,
+              request.returnToDelete.monthYear(messagesApi.preferred(request).lang.code),
+              mode,
+              instanceId,
+              request.returnToDelete.monthlyReturnId,
+              Some(controllers.delete.routes.DeleteAmendedNilMonthlyReturnController.onSubmit())
+            )
+          )
+        case None             => Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
       }
-
-      val langCode  = messagesApi.preferred(request).lang.code
-      val monthYear = request.returnToDelete.monthYear(langCode)
-
-      Ok(view(preparedForm, monthYear, mode))
     }
 
   def onSubmit(mode: Mode): Action[AnyContent] =
     (identify andThen getData andThen requireData andThen deletableReturnAction).async { implicit request =>
-      val userAnswers = request.userAnswers
-      userAnswers.get(CisIdPage) match {
-        case Some(instanceId) =>
-          form
-            .bindFromRequest()
-            .fold(
-              formWithErrors => {
-                val langCode  = messagesApi.preferred(request).lang.code
-                val monthYear = request.returnToDelete.monthYear(langCode)
-                Future.successful(BadRequest(view(formWithErrors, monthYear, mode)))
-              },
-              value =>
-                if (value) {
-                  val result =
-                    for {
-                      deletionStatus <- service.checkUnsubmittedMonthlyReturnDeletion(
-                                          request.userAnswers,
-                                          request.returnToDelete.monthlyReturnId
-                                        )
-                      _              <- deletionStatus match {
-                                          case Deletable(record) =>
-                                            service.deleteUnsubmittedMonthlyReturn(userAnswers, record)
-                                          case _                 =>
-                                            Future.failed(new IllegalStateException("Record is not deletable"))
-                                        }
-                      updatedAnswers <-
-                        Future.fromTry(request.userAnswers.remove(UnsubmittedMonthlyReturnToDeleteQuery))
-                      _              <- sessionRepository.set(updatedAnswers)
-                    } yield Redirect(
-                      controllers.routes.ReturnsLandingController.onPageLoad(instanceId)
+      form
+        .bindFromRequest()
+        .fold(
+          formWithErrors =>
+            Future.successful(
+              request.userAnswers
+                .get(CisIdPage)
+                .fold[play.api.mvc.Result](
+                  Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
+                )(instanceId =>
+                  BadRequest(
+                    view(
+                      formWithErrors,
+                      request.returnToDelete.monthYear(messagesApi.preferred(request).lang.code),
+                      mode,
+                      instanceId,
+                      request.returnToDelete.monthlyReturnId,
+                      Some(controllers.delete.routes.DeleteAmendedNilMonthlyReturnController.onSubmit())
                     )
-
-                  result.recover { case ex =>
-                    logger.error(
-                      s"[DeleteAmendedNilMonthlyReturnController] Failed to delete returnId=${request.returnToDelete.monthlyReturnId}: ${ex.getMessage}",
-                      ex
-                    )
-                    Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
-                  }
-                } else {
-                  for {
-                    updatedAnswers <- Future.fromTry(request.userAnswers.remove(UnsubmittedMonthlyReturnToDeleteQuery))
-                    _              <- sessionRepository.set(updatedAnswers)
-                  } yield Redirect(
-                    controllers.routes.ReturnsLandingController.onPageLoad(instanceId)
                   )
-                }
+                )
+            ),
+          shouldDelete =>
+            service
+              .checkUnsubmittedMonthlyReturnDeletion(
+                request.userAnswers,
+                request.returnToDelete.monthlyReturnId
+              )
+              .flatMap {
+                case Deletable(record) if shouldDelete =>
+                  service.deleteUnsubmittedMonthlyReturn(request.userAnswers, record).flatMap { _ =>
+                    Future.fromTry(request.userAnswers.remove(UnsubmittedMonthlyReturnToDeleteQuery)).flatMap {
+                      answers =>
+                        sessionRepository
+                          .set(answers)
+                          .map(_ =>
+                            Redirect(
+                              request.userAnswers
+                                .get(CisIdPage)
+                                .map(controllers.routes.ReturnsLandingController.onPageLoad(_))
+                                .getOrElse(controllers.routes.JourneyRecoveryController.onPageLoad())
+                            )
+                          )
+                    }
+                  }
+                case Deletable(_)                      =>
+                  Future.fromTry(request.userAnswers.remove(UnsubmittedMonthlyReturnToDeleteQuery)).flatMap { answers =>
+                    sessionRepository
+                      .set(answers)
+                      .map(_ =>
+                        Redirect(
+                          request.userAnswers
+                            .get(CisIdPage)
+                            .map(controllers.routes.ReturnsLandingController.onPageLoad(_))
+                            .getOrElse(controllers.routes.JourneyRecoveryController.onPageLoad())
+                        )
+                      )
+                  }
+                case _                                 =>
+                  Future.successful(Redirect(controllers.routes.JourneyRecoveryController.onPageLoad()))
+              }
+        )
+    }
+
+  def onPageLoadForInstance(instanceId: String, monthlyReturnId: Long, mode: Mode): Action[AnyContent] =
+    (identify andThen getData andThen requireData andThen authorisationGuard.forAuthorisedInstanceId(instanceId))
+      .async { implicit request =>
+        getDeletableReturn(instanceId, monthlyReturnId)
+          .map {
+            case Some(record) =>
+              val preparedForm = request.userAnswers.get(DeleteAmendedNilMonthlyReturnPage) match {
+                case None        => form
+                case Some(value) => form.fill(value)
+              }
+              Ok(
+                view(
+                  preparedForm,
+                  record.monthYear(messagesApi.preferred(request).lang.code),
+                  mode,
+                  instanceId,
+                  monthlyReturnId
+                )
+              )
+            case None         =>
+              Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
+          }
+          .recover { case NonFatal(ex) =>
+            logger.error(
+              s"[DeleteAmendedNilMonthlyReturnController][onPageLoadForInstance] Failed for monthlyReturnId=$monthlyReturnId",
+              ex
             )
-        case _                =>
-          logger.error(s"[DeleteAmendedNilMonthlyReturnController] Missing instanceId in user answers")
-          Future.successful(Redirect(controllers.routes.JourneyRecoveryController.onPageLoad()))
+            Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
+          }
       }
+
+  def onSubmitForInstance(instanceId: String, monthlyReturnId: Long, mode: Mode): Action[AnyContent] =
+    (identify andThen getData andThen requireData andThen authorisationGuard.forAuthorisedInstanceId(instanceId))
+      .async { implicit request =>
+        getDeletableReturn(instanceId, monthlyReturnId)
+          .flatMap {
+            case Some(record) =>
+              form
+                .bindFromRequest()
+                .fold(
+                  formWithErrors => {
+                    val monthYear = record.monthYear(messagesApi.preferred(request).lang.code)
+                    Future.successful(
+                      BadRequest(view(formWithErrors, monthYear, mode, instanceId, monthlyReturnId))
+                    )
+                  },
+                  shouldDelete =>
+                    if (shouldDelete) {
+                      service.deleteUnsubmittedMonthlyReturn(instanceId, record).map { _ =>
+                        Redirect(controllers.routes.ReturnsLandingController.onPageLoad(instanceId))
+                      }
+                    } else {
+                      Future.successful(Redirect(controllers.routes.ReturnsLandingController.onPageLoad(instanceId)))
+                    }
+                )
+            case None         =>
+              Future.successful(Redirect(controllers.routes.JourneyRecoveryController.onPageLoad()))
+          }
+          .recover { case NonFatal(ex) =>
+            logger.error(
+              s"[DeleteAmendedNilMonthlyReturnController][onSubmitForInstance] Failed to process monthlyReturnId=$monthlyReturnId",
+              ex
+            )
+            Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
+          }
+      }
+
+  private def getDeletableReturn(instanceId: String, monthlyReturnId: Long)(implicit
+    request: play.api.mvc.Request[AnyContent]
+  ): Future[Option[UnsubmittedMonthlyReturnsRow]] =
+    service.checkUnsubmittedMonthlyReturnDeletion(instanceId, monthlyReturnId).map {
+      case Deletable(record) if record.returnType == ReturnTypeViewModel.Nil && record.amendment.contains("Y") =>
+        Some(record)
+      case Deletable(_)                                                                                        =>
+        logger.warn(
+          s"[DeleteAmendedNilMonthlyReturnController] Wrong return type for monthlyReturnId=$monthlyReturnId"
+        )
+        None
+      case _                                                                                                   =>
+        logger.warn(
+          s"[DeleteAmendedNilMonthlyReturnController] Record is not deletable for monthlyReturnId=$monthlyReturnId"
+        )
+        None
     }
 }

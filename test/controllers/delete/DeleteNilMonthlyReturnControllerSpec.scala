@@ -263,7 +263,8 @@ class DeleteNilMonthlyReturnControllerSpec extends SpecBase with MockitoSugar {
       }
 
       verifyNoInteractions(mockSessionRepository)
-      verify(mockManageService, never()).deleteUnsubmittedMonthlyReturn(any(), any())(any())
+      verify(mockManageService, never())
+        .deleteUnsubmittedMonthlyReturn(any[UserAnswers], any[UnsubmittedMonthlyReturnsRow])(any())
     }
 
     "must redirect to Journey Recovery for a GET if UnsubmittedReturnToDeleteQuery is missing" in {
