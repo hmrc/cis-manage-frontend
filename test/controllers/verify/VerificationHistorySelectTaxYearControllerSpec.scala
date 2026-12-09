@@ -69,7 +69,7 @@ class VerificationHistorySelectTaxYearControllerSpec extends UnitSpec with Befor
   private val givenViewContent               = "Hello, world!"
   private val mockNoHistoryView              = mock[NoVerificationHistoryView]
 
-  when(mockView(any, any)(any, any)) thenReturn Html(givenViewContent)
+  when(mockView(any, any, any)(any, any)) thenReturn Html(givenViewContent)
   when(mockNoHistoryView(any)(any, any)) thenReturn Html(givenViewContent)
 
   when(mockVerificationService.refreshSubmittedVerifications(any)(any)) thenReturn
@@ -134,6 +134,34 @@ class VerificationHistorySelectTaxYearControllerSpec extends UnitSpec with Befor
       contentAsString(result) mustBe givenViewContent
 
       verify(mockVerificationService).refreshSubmittedVerifications(eqTo(cisId))(any)
+    }
+
+    "must retain instanceId in a scoped tax-year redirect and selection form" in {
+      val otherInstanceId = "90064"
+      mockControllerComponents.setUserAnswers(Some(userAnswersWithCisId))
+      mockVerificationTaxYears(Seq(TaxYearPeriod(2026), TaxYearPeriod(2025)))
+
+      val result = controllerUnderTest.onPageLoadForInstance(otherInstanceId)(FakeRequest())
+
+      status(result) mustBe OK
+      verify(mockVerificationService).refreshSubmittedVerifications(eqTo(otherInstanceId))(any)
+      verify(mockView).apply(any, any, eqTo(Some(otherInstanceId)))(any, any)
+    }
+
+    "must retain instanceId when a tax year is submitted from a scoped selection page" in {
+      val otherInstanceId = "90064"
+      mockControllerComponents.setUserAnswers(Some(userAnswersWithCisId))
+      mockVerificationTaxYears(Seq(TaxYearPeriod(2026)))
+
+      val request = FakeRequest().withFormUrlEncodedBody("value" -> "2026")
+      val result  = controllerUnderTest.onSubmitForInstance(otherInstanceId)(request)
+
+      status(result) mustBe SEE_OTHER
+      redirectLocation(result).value mustEqual
+        routes.VerificationHistoryController
+          .onPageLoadForInstance(TaxYear(2026).toPath, otherInstanceId)
+          .url
+      verify(mockVerificationService).getSubmittedVerifications(eqTo(otherInstanceId))(any)
     }
 
     "must redirect to Journey Recovery when no user answers exist and form submitted" in {

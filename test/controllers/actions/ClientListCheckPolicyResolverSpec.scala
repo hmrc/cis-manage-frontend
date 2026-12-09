@@ -146,6 +146,24 @@ class ClientListCheckPolicyResolverSpec extends SpecBase {
     }
 
     Seq(
+      "VerificationHistoryController",
+      "VerificationHistorySelectTaxYearController",
+      "VerificationRequestController",
+      "SubcontractorSubmissionReceiptController"
+    ).foreach { controller =>
+      s"must use the route-specific scheme check for scoped verification-history $controller GET requests" in {
+        val scopedRoute = request(
+          "GET",
+          s"controllers.verify.$controller",
+          "onPageLoadForInstance"
+        )
+
+        resolver.resolve(scopedRoute) mustBe GroupA
+        resolver.shouldRunCentralHasClient(scopedRoute) mustBe false
+      }
+    }
+
+    Seq(
       "GetSubcontractorListController",
       "SubcontractorsListController",
       "NoSubcontractorsExistController",
