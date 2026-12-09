@@ -49,20 +49,20 @@ class SubcontractorSubmissionReceiptController @Inject() (
     request: play.api.mvc.Request[AnyContent]
   ) =
     verificationService
-      .refreshSubmittedVerifications(instanceId)
+      .getSubmittedVerifications(instanceId)
       .map { data =>
         verificationHistoryService.buildSubmissionReceiptViewModel(data, verificationBatchId, instanceId) match {
           case Some(vm) => Ok(view(vm))
           case None     =>
             logger.error(
-              s"[SubcontractorSubmissionReceiptController][onPageLoad] - receipt not found verificationBatchId=$verificationBatchId"
+              s"[SubcontractorSubmissionReceiptController][load] - receipt not found instanceId=$instanceId verificationBatchId=$verificationBatchId"
             )
             Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
         }
       }
       .recover { case ex =>
         logger.error(
-          s"[SubcontractorSubmissionReceiptController][onPageLoad] - failed to retrieve receipt verificationBatchId=$verificationBatchId",
+          s"[SubcontractorSubmissionReceiptController][load] - failed to retrieve receipt instanceId=$instanceId verificationBatchId=$verificationBatchId",
           ex
         )
         Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())

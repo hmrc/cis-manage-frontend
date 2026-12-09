@@ -55,14 +55,14 @@ class VerificationRequestController @Inject() (
           case Some(vm) => Ok(view(vm))
           case None     =>
             logger.error(
-              s"[VerificationRequestController][onPageLoad] - batch not found verificationBatchId=$verificationBatchId"
+              s"[VerificationRequestController][load] - batch not found instanceId=$instanceId verificationBatchId=$verificationBatchId"
             )
             Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
         }
       }
       .recover { case ex =>
         logger.error(
-          s"[VerificationRequestController][onPageLoad] - failed to retrieve verification batch verificationBatchId=$verificationBatchId",
+          s"[VerificationRequestController][load] - failed to retrieve verification batch instanceId=$instanceId verificationBatchId=$verificationBatchId",
           ex
         )
         Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())

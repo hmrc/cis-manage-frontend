@@ -85,7 +85,7 @@ class VerificationHistorySelectTaxYearController @Inject() (
       }
       .recover { ex =>
         logger.error(
-          "[VerificationHistorySelectTaxYearController][onPageLoad] - failed to retrieve submitted verifications",
+          s"[VerificationHistorySelectTaxYearController][loadPage] - failed to retrieve submitted verifications instanceId=$instanceId",
           ex
         )
         Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
@@ -112,5 +112,11 @@ class VerificationHistorySelectTaxYearController @Inject() (
               )
           )
       }
-      .recover(_ => Redirect(controllers.routes.JourneyRecoveryController.onPageLoad()))
+      .recover { ex =>
+        logger.error(
+          s"[VerificationHistorySelectTaxYearController][submitSelection] - failed to retrieve submitted verifications instanceId=$instanceId",
+          ex
+        )
+        Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
+      }
 }
