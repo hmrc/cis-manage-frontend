@@ -140,7 +140,7 @@ class UnsuccessfulAutomaticSubcontractorUpdateControllerSpec extends SpecBase {
       val appConfig = app.injector.instanceOf[config.FrontendAppConfig]
 
       status(result) mustEqual SEE_OTHER
-      redirectLocation(result).value mustEqual appConfig.contractorDetailsManagementUrl
+      redirectLocation(result).value mustEqual appConfig.contractorDetailsManagementUrl(instanceId)
     }
   }
 }

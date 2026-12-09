@@ -187,6 +187,18 @@ class FrontendAppConfigSpec extends SpecBase {
         "http://localhost:6998/construction-industry-scheme/contractor-details/introduction"
     }
 
+    "must build the contractor details management start URL for an instance id" in new Setup {
+      appConfig.contractorDetailsManagementUrl("CIS-123") mustBe
+        "http://localhost:6998/construction-industry-scheme/contractor-details/manage/start/CIS-123"
+    }
+
+    "must append the target for supported targets only" in new Setup {
+      appConfig.contractorDetailsManagementUrlFor("CIS-123", "subcontractors") mustBe
+        "http://localhost:6998/construction-industry-scheme/contractor-details/manage/start/CIS-123?target=subcontractors"
+      appConfig.contractorDetailsManagementUrlFor("CIS-123", "contractorDetails") mustBe
+        "http://localhost:6998/construction-industry-scheme/contractor-details/manage/start/CIS-123"
+    }
+
     "must contain the type of subcontractor URL" in new Setup {
       appConfig.cisTypeOfSubcontractorUrl mustBe
         "http://localhost:6998/construction-industry-scheme/subcontractor"
