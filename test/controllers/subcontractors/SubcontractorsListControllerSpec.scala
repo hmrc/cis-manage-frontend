@@ -17,6 +17,7 @@
 package controllers.subcontractors
 
 import base.SpecBase
+import config.FrontendAppConfig
 import forms.subcontractors.SubcontractorsListFormProvider
 import models.response.{GetSubcontractor, GetSubcontractorListResponse}
 import models.{NormalMode, UserAnswers}
@@ -775,13 +776,15 @@ class SubcontractorsListControllerSpec extends SpecBase with MockitoSugar {
           .success
           .value
 
-      "must display only the subcontractors belonging to the supplied instanceId" in {
+      "must display only the subcontractors belonging to the supplied instanceId and preserve their scoped amendment links" in {
         val application = applicationBuilder(
           userAnswers = Some(userAnswersWithScopedSubcontractors),
           isAgent = true
         ).build()
 
         running(application) {
+          val config = application.injector.instanceOf[FrontendAppConfig]
+
           val requestA = FakeRequest(
             GET,
             routes.SubcontractorsListController.onPageLoadForInstance(cisId, mode).url
@@ -792,33 +795,60 @@ class SubcontractorsListControllerSpec extends SpecBase with MockitoSugar {
             routes.SubcontractorsListController.onPageLoadForInstance(otherInstanceId, mode).url
           )
 
+          val amendUrlA1 =
+            s"${config.cisTypeOfSubcontractorUrl}/amend/multi-tab/start/10/standard?cisId=$cisId"
+
+          val amendUrlA2 =
+            s"${config.cisTypeOfSubcontractorUrl}/amend/multi-tab/start/20/standard?cisId=$cisId"
+
+          val amendUrlB =
+            s"${config.cisTypeOfSubcontractorUrl}/amend/multi-tab/start/30/standard?cisId=$otherInstanceId"
+
           val resultA = route(application, requestA).value
 
           status(resultA) mustBe OK
 
-          val rowsA = Jsoup.parse(contentAsString(resultA)).select("tbody").text()
+          val docA  = Jsoup.parse(contentAsString(resultA))
+          val rowsA = docA.select("tbody").text()
 
           rowsA must include("Smith, Alan")
           rowsA must include("Jones, Brian")
           rowsA must not include "Brown, David"
 
+          docA.select(s"tbody a[href='$amendUrlA1']").size() mustBe 1
+          docA.select(s"tbody a[href='$amendUrlA2']").size() mustBe 1
+          docA.select(s"tbody a[href='$amendUrlB']").size() mustBe 0
+          docA.select("tbody a[href*='/amend/start/']").size() mustBe 0
+
           val resultB = route(application, requestB).value
 
           status(resultB) mustBe OK
 
-          val rowsB = Jsoup.parse(contentAsString(resultB)).select("tbody").text()
+          val docB  = Jsoup.parse(contentAsString(resultB))
+          val rowsB = docB.select("tbody").text()
 
           rowsB must include("Brown, David")
           rowsB must not include "Smith, Alan"
           rowsB must not include "Jones, Brian"
 
+          docB.select(s"tbody a[href='$amendUrlB']").size() mustBe 1
+          docB.select(s"tbody a[href='$amendUrlA1']").size() mustBe 0
+          docB.select(s"tbody a[href='$amendUrlA2']").size() mustBe 0
+          docB.select("tbody a[href*='/amend/start/']").size() mustBe 0
+
           val refreshedResultA = route(application, requestA).value
 
           status(refreshedResultA) mustBe OK
 
-          val refreshedRowsA = Jsoup.parse(contentAsString(refreshedResultA)).select("tbody").text()
+          val refreshedDocA  = Jsoup.parse(contentAsString(refreshedResultA))
+          val refreshedRowsA = refreshedDocA.select("tbody").text()
 
           refreshedRowsA mustEqual rowsA
+
+          refreshedDocA.select(s"tbody a[href='$amendUrlA1']").size() mustBe 1
+          refreshedDocA.select(s"tbody a[href='$amendUrlA2']").size() mustBe 1
+          refreshedDocA.select(s"tbody a[href='$amendUrlB']").size() mustBe 0
+          refreshedDocA.select("tbody a[href*='/amend/start/']").size() mustBe 0
         }
       }
 

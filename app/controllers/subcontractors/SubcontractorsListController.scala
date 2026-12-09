@@ -128,7 +128,9 @@ class SubcontractorsListController @Inject() (
       if useScopedRoutes then userAnswers.get(SubcontractorListPage(instanceId))
       else userAnswers.get(SubcontractorListPage)
 
-    subcontractors.map(_.subcontractors.map(toListRow))
+    subcontractors.map(
+      _.subcontractors.map(subcontractor => toListRow(subcontractor, instanceId, useScopedRoutes))
+    )
   }
 
   private def listPageCall(
@@ -141,7 +143,9 @@ class SubcontractorsListController @Inject() (
     else routes.SubcontractorsListController.onPageLoad(instanceId, mode, page)
 
   private def toListRow(
-    subcontractor: GetSubcontractor
+    subcontractor: GetSubcontractor,
+    instanceId: String,
+    useScopedRoutes: Boolean
   )(implicit lang: Lang): SubcontractorsListRow = {
 
     val subbieResourceRef = getSubbieResourceRef(subcontractor)
@@ -179,7 +183,11 @@ class SubcontractorsListController @Inject() (
         .map(_.format(DateTimeFormats.shortDateFormat()))
         .getOrElse(""),
       subbieResourceRef = subbieResourceRef,
-      amendUrl = s"${config.cisTypeOfSubcontractorUrl}/amend/start/$subbieResourceRef/$StandardJourneyType"
+      amendUrl = if (useScopedRoutes) {
+        s"${config.cisTypeOfSubcontractorUrl}/amend/multi-tab/start/$subbieResourceRef/$StandardJourneyType?cisId=${encode(instanceId)}"
+      } else {
+        s"${config.cisTypeOfSubcontractorUrl}/amend/start/$subbieResourceRef/$StandardJourneyType"
+      }
     )
   }
 
