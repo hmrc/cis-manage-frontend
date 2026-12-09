@@ -36,24 +36,35 @@ class VerificationRequestController @Inject() (
 
   def onPageLoad(verificationBatchId: Long): Action[AnyContent] =
     (identify andThen getData andThen requireData andThen requireCisId).async { implicit request =>
-      verificationService
-        .getSubmittedVerifications(request.cisId)
-        .map { data =>
-          verificationHistoryService.buildVerificationRequestViewModel(data, verificationBatchId, request.cisId) match {
-            case Some(vm) => Ok(view(vm))
-            case None     =>
-              logger.error(
-                s"[VerificationRequestController][onPageLoad] - batch not found verificationBatchId=$verificationBatchId"
-              )
-              Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
-          }
-        }
-        .recover { case ex =>
-          logger.error(
-            s"[VerificationRequestController][onPageLoad] - failed to retrieve verification batch verificationBatchId=$verificationBatchId",
-            ex
-          )
-          Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
-        }
+      load(verificationBatchId, request.cisId)
     }
+
+  def onPageLoadForInstance(verificationBatchId: Long, instanceId: String): Action[AnyContent] =
+    (identify andThen getData andThen requireData andThen schemeAuthorisationGuard.forInstanceId(instanceId)).async {
+      implicit request =>
+        load(verificationBatchId, instanceId)
+    }
+
+  private def load(verificationBatchId: Long, instanceId: String)(implicit
+    request: play.api.mvc.Request[AnyContent]
+  ) =
+    verificationService
+      .getSubmittedVerifications(instanceId)
+      .map { data =>
+        verificationHistoryService.buildVerificationRequestViewModel(data, verificationBatchId, instanceId) match {
+          case Some(vm) => Ok(view(vm))
+          case None     =>
+            logger.error(
+              s"[VerificationRequestController][onPageLoad] - batch not found verificationBatchId=$verificationBatchId"
+            )
+            Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
+        }
+      }
+      .recover { case ex =>
+        logger.error(
+          s"[VerificationRequestController][onPageLoad] - failed to retrieve verification batch verificationBatchId=$verificationBatchId",
+          ex
+        )
+        Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
+      }
 }

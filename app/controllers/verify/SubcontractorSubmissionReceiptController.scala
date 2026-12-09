@@ -36,24 +36,35 @@ class SubcontractorSubmissionReceiptController @Inject() (
 
   def onPageLoad(verificationBatchId: Long): Action[AnyContent] =
     (identify andThen getData andThen requireData andThen requireCisId).async { implicit request =>
-      verificationService
-        .refreshSubmittedVerifications(request.cisId)
-        .map { data =>
-          verificationHistoryService.buildSubmissionReceiptViewModel(data, verificationBatchId, request.cisId) match {
-            case Some(vm) => Ok(view(vm))
-            case None     =>
-              logger.error(
-                s"[SubcontractorSubmissionReceiptController][onPageLoad] - receipt not found verificationBatchId=$verificationBatchId"
-              )
-              Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
-          }
-        }
-        .recover { case ex =>
-          logger.error(
-            s"[SubcontractorSubmissionReceiptController][onPageLoad] - failed to retrieve receipt verificationBatchId=$verificationBatchId",
-            ex
-          )
-          Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
-        }
+      load(verificationBatchId, request.cisId)
     }
+
+  def onPageLoadForInstance(verificationBatchId: Long, instanceId: String): Action[AnyContent] =
+    (identify andThen getData andThen requireData andThen schemeAuthorisationGuard.forInstanceId(instanceId)).async {
+      implicit request =>
+        load(verificationBatchId, instanceId)
+    }
+
+  private def load(verificationBatchId: Long, instanceId: String)(implicit
+    request: play.api.mvc.Request[AnyContent]
+  ) =
+    verificationService
+      .refreshSubmittedVerifications(instanceId)
+      .map { data =>
+        verificationHistoryService.buildSubmissionReceiptViewModel(data, verificationBatchId, instanceId) match {
+          case Some(vm) => Ok(view(vm))
+          case None     =>
+            logger.error(
+              s"[SubcontractorSubmissionReceiptController][onPageLoad] - receipt not found verificationBatchId=$verificationBatchId"
+            )
+            Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
+        }
+      }
+      .recover { case ex =>
+        logger.error(
+          s"[SubcontractorSubmissionReceiptController][onPageLoad] - failed to retrieve receipt verificationBatchId=$verificationBatchId",
+          ex
+        )
+        Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
+      }
 }
