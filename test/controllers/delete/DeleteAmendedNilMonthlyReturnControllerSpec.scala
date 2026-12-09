@@ -201,5 +201,27 @@ class DeleteAmendedNilMonthlyReturnControllerSpec extends SpecBase with MockitoS
         verify(service, never()).checkUnsubmittedMonthlyReturnDeletion(any[String], any[Long])(any[HeaderCarrier])
       }
     }
+    "must redirect to Journey Recovery when the legacy submit fails" in {
+      val service = mock[ManageService]
+      when(service.checkUnsubmittedMonthlyReturnDeletion(any[models.UserAnswers], any[Long])(any[HeaderCarrier]))
+        .thenReturn(Future.failed(new RuntimeException("boom")))
+
+      val ua          =
+        userAnswersWithCisId.set(queries.delete.UnsubmittedMonthlyReturnToDeleteQuery, deletableRow).success.value
+      val application =
+        applicationBuilder(userAnswers = Some(ua))
+          .overrides(bind[ManageService].toInstance(service))
+          .build()
+
+      running(application) {
+        val request =
+          FakeRequest(POST, controllers.delete.routes.DeleteAmendedNilMonthlyReturnController.onSubmit().url)
+            .withFormUrlEncodedBody(("value", "true"))
+        val result  = route(application, request).value
+
+        status(result) mustEqual SEE_OTHER
+        redirectLocation(result).value mustEqual routes.JourneyRecoveryController.onPageLoad().url
+      }
+    }
   }
 }

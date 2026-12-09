@@ -136,6 +136,13 @@ class DeleteAmendedNilMonthlyReturnController @Inject() (
                 case _                                 =>
                   Future.successful(Redirect(controllers.routes.JourneyRecoveryController.onPageLoad()))
               }
+              .recover { case NonFatal(ex) =>
+                logger.error(
+                  s"[DeleteAmendedNilMonthlyReturnController][onSubmit] Failed to process monthlyReturnId=${request.returnToDelete.monthlyReturnId}",
+                  ex
+                )
+                Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
+              }
         )
     }
 

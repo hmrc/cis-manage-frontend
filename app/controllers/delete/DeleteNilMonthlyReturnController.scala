@@ -18,7 +18,7 @@ package controllers.delete
 
 import controllers.actions.*
 import forms.delete.DeleteNilMonthlyReturnFormProvider
-import models.{Deletable, Mode}
+import models.{Deletable, Mode, UnsubmittedMonthlyReturnsRow}
 import pages.CisIdPage
 import pages.delete.DeleteNilMonthlyReturnPage
 import play.api.Logging
@@ -29,6 +29,7 @@ import queries.delete.UnsubmittedMonthlyReturnToDeleteQuery
 import repositories.SessionRepository
 import services.ManageService
 import uk.gov.hmrc.play.bootstrap.frontend.controller.FrontendBaseController
+import viewmodels.ReturnTypeViewModel
 import views.html.delete.DeleteNilMonthlyReturnView
 
 import scala.concurrent.{ExecutionContext, Future}
@@ -126,11 +127,11 @@ class DeleteNilMonthlyReturnController @Inject() (
     (identify andThen getData andThen requireData andThen authorisationGuard.forAuthorisedInstanceId(instanceId))
       .async { implicit request =>
         service.checkUnsubmittedMonthlyReturnDeletion(instanceId, monthlyReturnId).map {
-          case Deletable(record) =>
+          case Deletable(record) if isExpectedReturn(record) =>
             val action = controllers.delete.routes.DeleteNilMonthlyReturnController
               .onSubmitForInstance(instanceId, monthlyReturnId)
             Ok(view(form, record.monthYear(messagesApi.preferred(request).lang.code), mode, action))
-          case _                 => Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
+          case _                                             => Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
         }
       }
 
@@ -142,26 +143,29 @@ class DeleteNilMonthlyReturnController @Inject() (
           .fold(
             formWithErrors =>
               service.checkUnsubmittedMonthlyReturnDeletion(instanceId, monthlyReturnId).map {
-                case Deletable(record) =>
+                case Deletable(record) if isExpectedReturn(record) =>
                   val action = controllers.delete.routes.DeleteNilMonthlyReturnController
                     .onSubmitForInstance(instanceId, monthlyReturnId)
                   BadRequest(
                     view(formWithErrors, record.monthYear(messagesApi.preferred(request).lang.code), mode, action)
                   )
-                case _                 => Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
+                case _                                             => Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
               },
             value =>
               if (value) {
                 service.checkUnsubmittedMonthlyReturnDeletion(instanceId, monthlyReturnId).flatMap {
-                  case Deletable(record) =>
+                  case Deletable(record) if isExpectedReturn(record) =>
                     service
                       .deleteUnsubmittedMonthlyReturn(instanceId, record)
                       .map(_ => Redirect(controllers.routes.ReturnsLandingController.onPageLoad(instanceId)))
-                  case _                 => Future.successful(Redirect(controllers.routes.JourneyRecoveryController.onPageLoad()))
+                  case _                                             => Future.successful(Redirect(controllers.routes.JourneyRecoveryController.onPageLoad()))
                 }
               } else {
                 Future.successful(Redirect(controllers.routes.ReturnsLandingController.onPageLoad(instanceId)))
               }
           )
       }
+
+  private def isExpectedReturn(record: UnsubmittedMonthlyReturnsRow): Boolean =
+    record.returnType == ReturnTypeViewModel.Nil && record.amendment.contains("N")
 }
