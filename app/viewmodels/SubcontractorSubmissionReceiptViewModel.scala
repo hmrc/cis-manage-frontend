@@ -23,5 +23,5 @@ case class SubcontractorSubmissionReceiptViewModel(
   employerReference: String,
   receiptReferenceNumber: String,
   verificationNumber: String,
-  cisId: String
+  instanceId: String
 )

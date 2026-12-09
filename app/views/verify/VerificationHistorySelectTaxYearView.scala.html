@@ -26,11 +26,17 @@
     govukButton: GovukButton
 )
 
-@(form: Form[_], taxYears: Seq[TaxYearPeriod])(implicit request: Request[_], messages: Messages)
+@(form: Form[_], taxYears: Seq[TaxYearPeriod], instanceId: Option[String] = None)(implicit request: Request[_], messages: Messages)
+
+@submitUrl = @{
+    instanceId.fold(
+        controllers.verify.routes.VerificationHistorySelectTaxYearController.onSubmit()
+    )(id => controllers.verify.routes.VerificationHistorySelectTaxYearController.onSubmitForInstance(id))
+}
 
 @layout(pageTitle = title(form, messages("verify.verificationHistorySelectTaxYear.title"))) {
 
-    @formHelper(action = controllers.verify.routes.VerificationHistorySelectTaxYearController.onSubmit(), Symbol("autoComplete") -> "off") {
+    @formHelper(action = submitUrl, Symbol("autoComplete") -> "off") {
 
         @if(form.errors.nonEmpty) {
             @govukErrorSummary(ErrorSummaryViewModel(form,  errorLinkOverrides = Map("value" -> "value_0")))

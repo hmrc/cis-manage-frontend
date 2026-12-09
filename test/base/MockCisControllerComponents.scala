@@ -32,7 +32,7 @@ import scala.concurrent.{ExecutionContext, Future}
 /** Mocks up all our shared CIS controller dependencies for easy unit-testing without having to spin up an entire
   * application with [[org.scalatestplus.play.guice.GuiceOneAppPerSuite]].
   */
-final class MockCisControllerComponents(using ExecutionContext)
+final class MockCisControllerComponents(isAgent: Boolean = false)(using ExecutionContext)
     extends CisControllerComponents(
       mcc.messagesActionBuilder,
       mcc.actionBuilder.asInstanceOf[DefaultActionBuilder],
@@ -40,7 +40,7 @@ final class MockCisControllerComponents(using ExecutionContext)
       mcc.messagesApi,
       mcc.langs,
       mcc.fileMimeTypes,
-      new FakeIdentifierAction(isAgent = false)(mcc.parsers),
+      new FakeIdentifierAction(isAgent = isAgent)(mcc.parsers),
       new DataRetrievalActionImpl(sessionRepo),
       new DataRequiredActionImpl(),
       new CisIdRequiredActionImpl(),

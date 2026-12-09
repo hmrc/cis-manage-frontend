@@ -67,7 +67,7 @@ class SubcontractorSubmissionReceiptControllerSpec extends UnitSpec {
       employerReference = "123",
       receiptReferenceNumber = "Pyy1LRJh053AE+nuyp0GJR7oESw=",
       verificationNumber = verificationNumber,
-      cisId = cisId
+      instanceId = cisId
     )
 
   trait Setup {

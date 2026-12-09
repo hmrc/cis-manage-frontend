@@ -37,7 +37,7 @@ class SubcontractorSubmissionReceiptViewSpec extends SpecBase {
       val employerRef        = "ABC12345"
       val irNumber           = "123456"
       val verificationNumber = "V0004528765"
-      val cisId              = "1"
+      val instanceId         = "1"
 
       val html: HtmlFormat.Appendable = view(
         SubcontractorSubmissionReceiptViewModel(
@@ -47,7 +47,7 @@ class SubcontractorSubmissionReceiptViewSpec extends SpecBase {
           employerRef,
           irNumber,
           verificationNumber,
-          cisId
+          instanceId
         )
       )
       val doc: Document               = Jsoup.parse(html.toString)
@@ -105,7 +105,7 @@ class SubcontractorSubmissionReceiptViewSpec extends SpecBase {
         employerReference = "ABC12345",
         receiptReferenceNumber = "123456",
         verificationNumber = "V0004528765",
-        cisId = "1"
+        instanceId = "1"
       )
 
       val doc: Document = Jsoup.parse(view(model).body)
@@ -124,7 +124,7 @@ class SubcontractorSubmissionReceiptViewSpec extends SpecBase {
         employerReference = "ABC12345",
         receiptReferenceNumber = "123456",
         verificationNumber = "V0004528765",
-        cisId = "1"
+        instanceId = "1"
       )
 
       val doc: Document = Jsoup.parse(view(model).toString)

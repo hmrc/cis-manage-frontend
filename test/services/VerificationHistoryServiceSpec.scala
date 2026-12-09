@@ -211,6 +211,22 @@ class VerificationHistoryServiceSpec extends AnyFreeSpec with Matchers with Opti
         row.verificationRequestLink must include("verificationBatchId=2")
       }
 
+      "must include the supplied instanceId at the end of instance-scoped links" in {
+        val result = service.buildAllYearsViewModelForInstance(data, instanceId)(Lang("en"))
+
+        val vm      = result.get
+        val request = vm.taxYears.head.rows.head
+        val receipt = vm.taxYears.head.rows(1)
+        request.verificationRequestLink mustBe
+          controllers.verify.routes.VerificationRequestController
+            .onPageLoadForInstance(2L, instanceId)
+            .url
+        receipt.submissionReceiptLink.value mustBe
+          controllers.verify.routes.SubcontractorSubmissionReceiptController
+            .onPageLoadForInstance(1L, instanceId)
+            .url
+      }
+
       "must set submission receipt link to the submission receipt page" in {
         val result = service.buildAllYearsViewModel(data, instanceId)(Lang("en"))
 
