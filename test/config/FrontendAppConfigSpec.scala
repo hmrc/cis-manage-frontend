@@ -187,12 +187,20 @@ class FrontendAppConfigSpec extends SpecBase {
         "http://localhost:6998/construction-industry-scheme/contractor-details/introduction"
     }
 
-    "must build the contractor details management start URL for an instance id" in new Setup {
+    "must build the legacy contractor details management URL when multi-tab is disabled" in {
+      val appConfig = configWithMultiTab(false)
       appConfig.contractorDetailsManagementUrl("CIS-123") mustBe
-        "http://localhost:6998/construction-industry-scheme/contractor-details/manage/start/CIS-123"
+        "http://localhost:6998/construction-industry-scheme/contractor-details/manage"
+      appConfig.contractorDetailsManagementUrlFor("CIS-123", "subcontractors") mustBe
+        "http://localhost:6998/construction-industry-scheme/contractor-details/manage?target=subcontractors"
+      appConfig.contractorDetailsManagementUrlFor("CIS-123", "contractorDetails") mustBe
+        "http://localhost:6998/construction-industry-scheme/contractor-details/manage"
     }
 
-    "must append the target for supported targets only" in new Setup {
+    "must build the per-client start URL when multi-tab is enabled" in {
+      val appConfig = configWithMultiTab(true)
+      appConfig.contractorDetailsManagementUrl("CIS-123") mustBe
+        "http://localhost:6998/construction-industry-scheme/contractor-details/manage/start/CIS-123"
       appConfig.contractorDetailsManagementUrlFor("CIS-123", "subcontractors") mustBe
         "http://localhost:6998/construction-industry-scheme/contractor-details/manage/start/CIS-123?target=subcontractors"
       appConfig.contractorDetailsManagementUrlFor("CIS-123", "contractorDetails") mustBe
@@ -222,6 +230,13 @@ class FrontendAppConfigSpec extends SpecBase {
     appConfig.legacyCisServiceCoreUrl mustBe "/construction-ind-legacy"
     appConfig.legacyCisServiceFilingUrl mustBe "/cis-file-legacy"
   }
+
+  private def configWithMultiTab(enabled: Boolean): FrontendAppConfig =
+    applicationBuilder()
+      .configure("features.multi-tab-enabled" -> enabled)
+      .build()
+      .injector
+      .instanceOf[FrontendAppConfig]
 
   trait Setup {
     val app: Application             = applicationBuilder().build()

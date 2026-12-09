@@ -184,21 +184,24 @@ class FrontendAppConfig @Inject() (configuration: Configuration) {
   def cisOrgGenericNoticesUrl(taxOfficeNumber: String, taxOfficeReference: String): String =
     s"$noticeViewerBaseUrl${cisOrgGenericNoticesPath.replace("{taxOfficeNumber}", padTaxOfficeNumber(taxOfficeNumber)).replace("{taxOfficeReference}", taxOfficeReference)}"
 
-  lazy val cisTypeOfSubcontractorUrl: String                   =
+  lazy val cisTypeOfSubcontractorUrl: String                    =
     s"$cisContractorFrontendBaseUrl${configuration.get[String]("urls.addSubcontractor")}"
-  lazy val cisVerifySubcontractorUrl: String                   =
+  lazy val cisVerifySubcontractorUrl: String                    =
     s"$cisContractorFrontendBaseUrl${configuration.get[String]("urls.cisVerifySubcontractor")}"
-  lazy val cisCheckVerificationResultsUrl: String              =
+  lazy val cisCheckVerificationResultsUrl: String               =
     s"$cisContractorFrontendBaseUrl${configuration.get[String]("urls.cisCheckVerificationResults")}"
-  lazy val contractorDetailsIntroductionUrl: String            =
+  lazy val contractorDetailsIntroductionUrl: String             =
     s"$cisContractorFrontendBaseUrl${configuration.get[String]("urls.contractorDetailsIntroduction")}"
-  private lazy val contractorDetailsManagementStartUrl: String =
+  private lazy val contractorDetailsManagementLegacyUrl: String =
+    s"$cisContractorFrontendBaseUrl${configuration.get[String]("urls.contractorDetailsManagement")}"
+  private lazy val contractorDetailsManagementStartUrl: String  =
     s"$cisContractorFrontendBaseUrl${configuration.get[String]("urls.contractorDetailsManagementStart")}"
 
   private val contractorDetailsTargetKeys = Set("manageYourCisReturn", "subcontractors")
 
   def contractorDetailsManagementUrl(instanceId: String): String =
-    s"$contractorDetailsManagementStartUrl/$instanceId"
+    if (multiTabEnabled) s"$contractorDetailsManagementStartUrl/$instanceId"
+    else contractorDetailsManagementLegacyUrl
 
   def contractorDetailsManagementUrlFor(instanceId: String, targetKey: String): String =
     if (contractorDetailsTargetKeys.contains(targetKey))
