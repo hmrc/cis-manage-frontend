@@ -66,6 +66,18 @@ class SchemeAuthorisationGuardSpec extends SpecBase with MockitoSugar {
       .header
       .status
 
+  private def runWithCachedInstanceId(
+    guard: SchemeAuthorisationGuard,
+    instanceId: String,
+    ua: models.UserAnswers
+  ): Int =
+    guard
+      .forInstanceId(instanceId)
+      .invokeBlock(request(ua), (_: DataRequest[AnyContent]) => Future.successful(Results.Ok))
+      .futureValue
+      .header
+      .status
+
   private def setup() = {
     val connector = mock[ConstructionIndustrySchemeConnector]
     val guard     = new SchemeAuthorisationGuard(
@@ -77,15 +89,17 @@ class SchemeAuthorisationGuardSpec extends SpecBase with MockitoSugar {
     (guard, connector)
   }
 
-  "SchemeAuthorisationGuard.forAuthorisedInstanceId" - {
-
+  "SchemeAuthorisationGuard.forInstanceId" - {
     "must allow a non-agent without calling the backend when the cached CisId matches" in {
       val (guard, connector) = setup()
 
-      run(guard, "1", userAnswersWithCisId) mustBe OK
+      runWithCachedInstanceId(guard, "1", userAnswersWithCisId) mustBe OK
 
       verify(connector, never()).getCisTaxpayer()(any[HeaderCarrier])
     }
+  }
+
+  "SchemeAuthorisationGuard.forAuthorisedInstanceId" - {
 
     "must fall back to the backend when nothing is cached and allow a matching taxpayer" in {
       val (guard, connector) = setup()
