@@ -330,7 +330,7 @@ class SubcontractorsListControllerSpec extends SpecBase with MockitoSugar {
       }
     }
 
-    "must redirect to Journey Recovery for a GET when subcontractor list data is missing" in {
+    "must load this client's list when the saved list is missing" in {
       val application = applicationBuilder(userAnswers = Some(emptyUserAnswers)).build()
 
       running(application) {
@@ -346,11 +346,11 @@ class SubcontractorsListControllerSpec extends SpecBase with MockitoSugar {
         status(result) mustEqual SEE_OTHER
 
         redirectLocation(result).value mustEqual
-          controllers.routes.JourneyRecoveryController.onPageLoad().url
+          routes.GetSubcontractorListController.onPageLoadForInstance(cisId).url
       }
     }
 
-    "must redirect to Journey Recovery for a POST when subcontractor list data is missing" in {
+    "must load this client's list for a POST when the saved list is missing" in {
       val application =
         applicationBuilder(
           userAnswers = Some(userAnswersWithMatchingCisId)
@@ -372,7 +372,34 @@ class SubcontractorsListControllerSpec extends SpecBase with MockitoSugar {
         status(result) mustEqual SEE_OTHER
 
         redirectLocation(result).value mustEqual
-          controllers.routes.JourneyRecoveryController.onPageLoad().url
+          routes.GetSubcontractorListController.onPageLoadForInstance(cisId).url
+      }
+    }
+
+    "must load this client's list when the saved list belongs to another client" in {
+      val otherInstanceId = "other-cis-id"
+      val userAnswers     = emptyUserAnswers
+        .set(CisIdPage, otherInstanceId)
+        .success
+        .value
+        .set(SubcontractorListPage, listResponse)
+        .success
+        .value
+
+      val application = applicationBuilder(userAnswers = Some(userAnswers)).build()
+
+      running(application) {
+        val request =
+          FakeRequest(
+            GET,
+            routes.SubcontractorsListController.onPageLoad(cisId, mode).url
+          )
+
+        val result = route(application, request).value
+
+        status(result) mustEqual SEE_OTHER
+        redirectLocation(result).value mustEqual
+          routes.GetSubcontractorListController.onPageLoadForInstance(cisId).url
       }
     }
 
@@ -567,7 +594,7 @@ class SubcontractorsListControllerSpec extends SpecBase with MockitoSugar {
 
       def userAnswersWithDateUnsortedSubcontractors: UserAnswers =
         emptyUserAnswers
-          .set(CisIdPage, cisId)
+          .set(CisIdPage, "900001")
           .success
           .value
           .set(SubcontractorListPage, listResponse)
