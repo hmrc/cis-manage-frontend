@@ -47,14 +47,22 @@ class SchemeAuthorisationGuard @Inject() (
       override protected def executionContext: ExecutionContext = ec
 
       override protected def filter[A](request: DataRequest[A]): Future[Option[Result]] =
-        if request.isAgent then {
+        if (request.isAgent) {
           checkAgentForInstanceId(request, instanceId, unauthorisedWithSession(request))
+        } else if request.userAnswers.get(CisIdPage).contains(instanceId) then {
+          Future.successful(None)
         } else {
-          val authorised = request.userAnswers.get(CisIdPage).contains(instanceId)
-          Future.successful(
-            if authorised then None
-            else Some(unauthorisedWithSession(request))
-          )
+          given HeaderCarrier = HeaderCarrierConverter.fromRequestAndSession(request, request.session)
+          cisConnector
+            .getCisTaxpayer()
+            .map { taxpayer =>
+              if (taxpayer.uniqueId.trim == instanceId) None
+              else Some(unauthorisedWithSession(request))
+            }
+            .recover { case NonFatal(ex) =>
+              logger.error(s"[SchemeAuthorisationGuard] Error authorising instanceId=$instanceId", ex)
+              Some(systemError)
+            }
         }
     }
 

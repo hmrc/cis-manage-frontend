@@ -283,4 +283,57 @@ class DeleteMonthlyReturnControllerSpec extends SpecBase with MockitoSugar {
       }
     }
   }
+  "DeleteMonthlyReturnController instance-scoped actions" - {
+
+    def rowOf(returnType: ReturnTypeViewModel, amendment: String) =
+      UnsubmittedMonthlyReturnsRow(2026, 4, returnType, StatusViewModel.InProgress, 3000L, None, Some(amendment), true)
+
+    def appWith(service: ManageService) =
+      applicationBuilder(userAnswers = Some(userAnswersWithCisId))
+        .overrides(bind[ManageService].toInstance(service))
+        .build()
+
+    def stub(service: ManageService, row: UnsubmittedMonthlyReturnsRow): Unit =
+      when(service.checkUnsubmittedMonthlyReturnDeletion(any[String], any[Long])(any[HeaderCarrier]))
+        .thenReturn(Future.successful(Deletable(row)))
+
+    lazy val url =
+      controllers.delete.routes.DeleteMonthlyReturnController.onPageLoadForInstance("1", 3000L).url
+
+    "must render the page for a matching return" in {
+      val service     = mock[ManageService]
+      stub(service, rowOf(ReturnTypeViewModel.Standard, "N"))
+      val application = appWith(service)
+
+      running(application) {
+        status(route(application, FakeRequest(GET, url)).value) mustEqual OK
+      }
+    }
+
+    "must redirect to Journey Recovery on a GET for a return of the wrong type" in {
+      val service     = mock[ManageService]
+      stub(service, rowOf(ReturnTypeViewModel.Nil, "N"))
+      val application = appWith(service)
+
+      running(application) {
+        val result = route(application, FakeRequest(GET, url)).value
+        status(result) mustEqual SEE_OTHER
+        redirectLocation(result).value mustEqual controllers.routes.JourneyRecoveryController.onPageLoad().url
+      }
+    }
+
+    "must not delete a return of the wrong type on a POST" in {
+      val service     = mock[ManageService]
+      stub(service, rowOf(ReturnTypeViewModel.Nil, "N"))
+      val application = appWith(service)
+
+      running(application) {
+        val result = route(application, FakeRequest(POST, url).withFormUrlEncodedBody(("value", "true"))).value
+        status(result) mustEqual SEE_OTHER
+        redirectLocation(result).value mustEqual controllers.routes.JourneyRecoveryController.onPageLoad().url
+        verify(service, never())
+          .deleteUnsubmittedMonthlyReturn(any[String], any[UnsubmittedMonthlyReturnsRow])(any[HeaderCarrier])
+      }
+    }
+  }
 }
