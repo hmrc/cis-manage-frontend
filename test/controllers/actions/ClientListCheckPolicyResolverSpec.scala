@@ -146,6 +146,23 @@ class ClientListCheckPolicyResolverSpec extends SpecBase {
     }
 
     Seq(
+      "onPageLoadForInstance",
+      "onDeleteRedirectForInstance",
+      "onContinueRedirectForInstance"
+    ).foreach { action =>
+      s"must classify scoped incomplete-return $action as GroupA and use route-specific authorisation" in {
+        val scopedRoute = request(
+          "GET",
+          "controllers.history.IncompleteReturnsController",
+          action
+        )
+
+        resolver.resolve(scopedRoute) mustBe GroupA
+        resolver.shouldRunCentralHasClient(scopedRoute) mustBe false
+      }
+    }
+
+    Seq(
       "VerificationHistoryController",
       "VerificationHistorySelectTaxYearController",
       "VerificationRequestController",

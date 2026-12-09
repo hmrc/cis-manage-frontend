@@ -41,6 +41,7 @@ class DeleteAmendedMonthlyReturnController @Inject() (
   getData: DataRetrievalAction,
   requireData: DataRequiredAction,
   deletableReturnAction: DeletableReturnAction,
+  authorisationGuard: SchemeAuthorisationGuard,
   service: ManageService,
   formProvider: DeleteAmendedMonthlyReturnFormProvider,
   val controllerComponents: MessagesControllerComponents,
@@ -119,4 +120,47 @@ class DeleteAmendedMonthlyReturnController @Inject() (
           Future.successful(Redirect(controllers.routes.JourneyRecoveryController.onPageLoad()))
       }
     }
+
+  def onPageLoadForInstance(instanceId: String, monthlyReturnId: Long, mode: Mode): Action[AnyContent] =
+    (identify andThen getData andThen requireData andThen authorisationGuard.forAuthorisedInstanceId(instanceId))
+      .async { implicit request =>
+        service.checkUnsubmittedMonthlyReturnDeletion(instanceId, monthlyReturnId).map {
+          case Deletable(record) =>
+            val action = controllers.delete.routes.DeleteAmendedMonthlyReturnController
+              .onSubmitForInstance(instanceId, monthlyReturnId)
+            Ok(view(form, record.monthYear(messagesApi.preferred(request).lang.code), mode, action))
+          case _                 => Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
+        }
+      }
+
+  def onSubmitForInstance(instanceId: String, monthlyReturnId: Long, mode: Mode): Action[AnyContent] =
+    (identify andThen getData andThen requireData andThen authorisationGuard.forAuthorisedInstanceId(instanceId))
+      .async { implicit request =>
+        form
+          .bindFromRequest()
+          .fold(
+            formWithErrors =>
+              service.checkUnsubmittedMonthlyReturnDeletion(instanceId, monthlyReturnId).map {
+                case Deletable(record) =>
+                  val action = controllers.delete.routes.DeleteAmendedMonthlyReturnController
+                    .onSubmitForInstance(instanceId, monthlyReturnId)
+                  BadRequest(
+                    view(formWithErrors, record.monthYear(messagesApi.preferred(request).lang.code), mode, action)
+                  )
+                case _                 => Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
+              },
+            value =>
+              if (value) {
+                service.checkUnsubmittedMonthlyReturnDeletion(instanceId, monthlyReturnId).flatMap {
+                  case Deletable(record) =>
+                    service
+                      .deleteUnsubmittedMonthlyReturn(instanceId, record)
+                      .map(_ => Redirect(controllers.routes.ReturnsLandingController.onPageLoad(instanceId)))
+                  case _                 => Future.successful(Redirect(controllers.routes.JourneyRecoveryController.onPageLoad()))
+                }
+              } else {
+                Future.successful(Redirect(controllers.routes.ReturnsLandingController.onPageLoad(instanceId)))
+              }
+          )
+      }
 }
