@@ -49,6 +49,12 @@ class IncompleteReturnsViewSpec extends SpecBase {
       doc.text                                  must include("In progress")
       doc.getElementsByClass("govuk-link").text must include(msgs("incompleteReturns.action.continue"))
       doc.getElementsByClass("govuk-link").text must include(msgs("incompleteReturns.action.delete"))
+
+      doc.select(".incomplete-returns-desktop table").size mustBe 1
+      doc.select(".incomplete-returns-mobile .govuk-summary-list").size mustBe 1
+      doc.select(".incomplete-returns-mobile .govuk-summary-list__key").text must include(
+        msgs("incompleteReturns.table.action")
+      )
     }
   }
 
