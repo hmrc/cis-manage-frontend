@@ -379,7 +379,7 @@ class AgentLandingControllerSpec extends SpecBase with MockitoSugar with BeforeA
             any[Call]
           )
 
-          captor.getValue.url mustBe s"${appConfig.contractorDetailsManagementUrl}$expectedQuery"
+          captor.getValue.url mustBe s"${appConfig.contractorDetailsManagementUrl(uniqueId)}$expectedQuery"
         }
       }
     }

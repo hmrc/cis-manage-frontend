@@ -156,7 +156,7 @@ class AgentLandingController @Inject() (
     systemErrorRedirect: Result
   )(implicit hc: HeaderCarrier): Future[Result] = {
     val instanceId                    = client.uniqueId
-    val manageContractorDetails       = Call(GET, appConfig.contractorDetailsManagementUrlFor(targetKey))
+    val manageContractorDetails       = Call(GET, appConfig.contractorDetailsManagementUrlFor(instanceId, targetKey))
     val checkSubcontractorRecordsCall = controllers.routes.CheckSubcontractorRecordsController.onPageLoad(
       instanceId,
       targetKey
@@ -201,6 +201,6 @@ class AgentLandingController @Inject() (
     target match {
       case Returns                 => controllers.routes.ReturnsLandingController.onPageLoad(instanceId)
       case Subcontractor           => controllers.routes.SubcontractorsLandingPageController.onPageLoad(instanceId)
-      case ManageContractorDetails => Call(GET, appConfig.contractorDetailsManagementUrl)
+      case ManageContractorDetails => Call(GET, appConfig.contractorDetailsManagementUrl(instanceId))
     }
 }

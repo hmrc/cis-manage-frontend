@@ -429,7 +429,7 @@ class ContractorLandingControllerSpec extends SpecBase {
           targetCallCaptor.getValue
 
         capturedTargetCall.method mustBe GET
-        capturedTargetCall.url mustBe appConfig.contractorDetailsManagementUrl
+        capturedTargetCall.url mustBe appConfig.contractorDetailsManagementUrl(instanceId)
       }
     }
 
@@ -508,7 +508,7 @@ class ContractorLandingControllerSpec extends SpecBase {
 
         capturedCall.method mustBe GET
         capturedCall.url mustBe
-          s"${appConfig.contractorDetailsManagementUrl}?target=manageYourCisReturn"
+          s"${appConfig.contractorDetailsManagementUrl(instanceId)}?target=manageYourCisReturn"
       }
     }
 
@@ -583,7 +583,7 @@ class ContractorLandingControllerSpec extends SpecBase {
         )
 
         addContractorDetailsCallCaptor.getValue.url mustBe
-          s"${appConfig.contractorDetailsManagementUrl}?target=subcontractors"
+          s"${appConfig.contractorDetailsManagementUrl(instanceId)}?target=subcontractors"
       }
     }
   }
