@@ -167,6 +167,52 @@ class SubmittedReturnsServiceSpec extends SpecBase with MockitoSugar {
           .url
     }
 
+    "scoped view model links keep the requested client id for returns, receipts, and amendments" in new Setup {
+      val scopedInstanceId = "client-b"
+      val monthly          = monthlyReturn()
+      val submitted        = submission().copy(
+        hmrcMarkGenerated = Some("mark"),
+        hmrcMarkGgis = Some("mark")
+      )
+      val row              =
+        service
+          .buildAllYearsViewModel(
+            data(Seq(monthly), Seq(submitted)),
+            scopedInstanceId,
+            useScopedRoutes = true
+          )(Lang("en"))
+          .value
+          .taxYears
+          .head
+          .rows
+          .head
+
+      row.monthlyReturn.url shouldBe
+        controllers.history.routes.PrintSubmissionDetailsController
+          .onPageLoadForInstance(scopedInstanceId, monthly.taxYear, monthly.taxMonth, monthly.amendment, "all")
+          .url
+      row.submissionReceipt shouldBe StatusViewModel.Link(
+        link = LinkViewModel(
+          url = controllers.history.routes.SubmittedReturnsController
+            .viewSubmissionReceiptForInstance(scopedInstanceId, monthly.taxYear, monthly.taxMonth, "N")
+            .url,
+          hiddenText = "Mar 2023"
+        ),
+        textKey = "site.view",
+        hiddenTextKey = "history.returnHistory.hidden.submissionReceipt"
+      )
+      row.status            shouldBe StatusViewModel.Link(
+        link = LinkViewModel(
+          url = controllers.history.routes.SubmittedReturnsController
+            .startAmendmentForInstance(scopedInstanceId, monthly.taxYear, monthly.taxMonth)
+            .url,
+          hiddenText = "Mar 2023"
+        ),
+        textKey = "history.returnHistory.status.amend",
+        hiddenTextKey = "history.returnHistory.hidden.status.amend"
+      )
+    }
+
     "buildSingleYearViewModel returns None for invalid tax year" in new Setup {
       val testData = data(
         monthlyReturns = Seq(monthlyReturn()),
@@ -736,6 +782,46 @@ class SubmittedReturnsServiceSpec extends SpecBase with MockitoSugar {
       result.toOption.get.submittedAt.value should be("14:25 GMT on 13 September 2026")
     }
 
+    "getMonthlyReturnComplete must sort receipt items A-Z by name, ignoring case, with blank names last" in new Setup {
+      implicit val hc: HeaderCarrier = HeaderCarrier()
+      implicit val lang: Lang        = Lang("en")
+
+      def item(id: Long, name: Option[String]): CompleteMonthlyReturnItemData =
+        CompleteMonthlyReturnItemData(
+          100L,
+          id,
+          Some("1.00"),
+          Some("1.00"),
+          Some("1.00"),
+          Some(id),
+          name,
+          None
+        )
+
+      val response = MonthlyReturnCompleteResponse(
+        scheme = Seq(CompleteSchemeData(1, "INST001", "123P", "123", "ABC456", None, Some("Test Contractor"), None)),
+        monthlyReturn =
+          Seq(CompleteMonthlyReturnData(100L, 2024, 6, Some("N"), None, None, Some("SUBMITTED"), None, None, None)),
+        subcontractors = Seq.empty,
+        monthlyReturnItems = Seq(
+          item(1L, Some("Smith, John")),
+          item(2L, None),
+          item(3L, Some("adams, Zoe")),
+          item(4L, Some("Jones, Amy")),
+          item(5L, Some("Acme Ltd"))
+        ),
+        submission = Seq.empty
+      )
+
+      when(mockConnector.getMonthlyReturnComplete("INST001", 2024, 6, "N"))
+        .thenReturn(Future.successful(response))
+
+      val result = service.getMonthlyReturnComplete("INST001", 2024, 6, "N").futureValue
+
+      result.toOption.get.items.map(_.name) shouldBe
+        Seq("Acme Ltd", "adams, Zoe", "Jones, Amy", "Smith, John", "")
+    }
+
     "getMonthlyReturnComplete must identify nil returns correctly" in new Setup {
       implicit val hc: HeaderCarrier = HeaderCarrier()
       implicit val lang: Lang        = Lang("en")
@@ -1017,6 +1103,41 @@ class SubmittedReturnsServiceSpec extends SpecBase with MockitoSugar {
         SubcontractorPayment("Contractor 02", "", "£20,000.00", "£20,000.00", "£20,000.00")
       )
 
+    }
+
+    "submittedReturnPrintViewModel should sort subcontractors A-Z by name, ignoring case" in new Setup {
+      def item(id: Long, name: Option[String]): MonthlyReturnItem =
+        MonthlyReturnItem(
+          monthlyReturnId = 3000L,
+          monthlyReturnItemId = id,
+          totalPayments = Some("1.00"),
+          costOfMaterials = Some("1.00"),
+          totalDeducted = Some("1.00"),
+          unmatchedTaxRateIndicator = None,
+          subcontractorId = None,
+          subcontractorName = name,
+          verificationNumber = None,
+          itemResourceReference = None
+        )
+
+      val input = GetSubmittedMonthlyReturnsDataResponse(
+        scheme = SubmittedSchemeData("Pal 355 Scheme", "163", "AD0063"),
+        monthlyReturnId = 3000L,
+        taxYear = 2026,
+        taxMonth = 4,
+        nilReturnIndicator = "N",
+        monthlyReturnItems = Seq(
+          item(1L, Some("Smith, John")),
+          item(2L, Some("adams, Zoe")),
+          item(3L, Some("Jones, Amy")),
+          item(4L, Some("Acme Ltd"))
+        ),
+        submission = None
+      )
+
+      val out = service.buildSubmittedReturnPrintViewModel(input, Lang("en"))
+
+      out.subcontractors.map(_.name) mustBe Seq("Acme Ltd", "adams, Zoe", "Jones, Amy", "Smith, John")
     }
 
     "taxYearFromYear should correctly return the year if taxYear is the same as the year" in new Setup {

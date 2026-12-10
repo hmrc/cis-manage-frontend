@@ -17,7 +17,6 @@
 package controllers
 
 import config.FrontendAppConfig
-import pages.CisIdPage
 import play.api.mvc.{Action, AnyContent}
 import views.html.SubcontractorsLandingPageView
 
@@ -39,13 +38,24 @@ class SubcontractorsLandingPageController @Inject() (
         if (!request.isAgent) {
           appConfig.constructionIndustryOrgAccountUrl
         } else {
-          request.userAnswers
-            .get(CisIdPage)
-            .fold(appConfig.constructionIndustryAgentAccountUrl)(cisId =>
-              s"${appConfig.constructionIndustryAgentAccountUrl}$cisId"
-            )
+          s"${appConfig.constructionIndustryAgentAccountUrl}$instanceId"
         }
 
-      Ok(view(cisAccountUrl, instanceId))
+      val viewSubcontractorsUrl =
+        if (appConfig.multiTabEnabled) {
+          controllers.subcontractors.routes.GetSubcontractorListController.onPageLoadForInstance(instanceId).url
+        } else {
+          controllers.subcontractors.routes.GetSubcontractorListController.onPageLoad().url
+        }
+
+      val verificationHistoryUrl =
+        if appConfig.multiTabEnabled then
+          controllers.verify.routes.VerificationHistorySelectTaxYearController.onPageLoadForInstance(instanceId).url
+        else controllers.verify.routes.VerificationHistorySelectTaxYearController.onPageLoad().url
+
+      val verifySubcontractorsUrl =
+        appConfig.cisVerifySubcontractorUrlFor(instanceId)
+
+      Ok(view(cisAccountUrl, viewSubcontractorsUrl, verificationHistoryUrl, verifySubcontractorsUrl))
     }
 }

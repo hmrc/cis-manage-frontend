@@ -119,18 +119,33 @@ class SubcontractorsListController @Inject() (
       .getOrElse(LocalDate.MIN)
 
   private def rowsFromUserAnswers(
-    userAnswers: UserAnswers
-  )(implicit lang: Lang): Option[Seq[SubcontractorsListRow]] =
-    userAnswers.get(SubcontractorListPage).map { subcontractors =>
-      if (subcontractors.subcontractors.isEmpty) {
-        Seq.empty
-      } else {
-        subcontractors.subcontractors.map(toListRow)
-      }
-    }
+    userAnswers: UserAnswers,
+    instanceId: String,
+    useScopedRoutes: Boolean
+  )(implicit lang: Lang): Option[Seq[SubcontractorsListRow]] = {
+
+    val subcontractors =
+      if useScopedRoutes then userAnswers.get(SubcontractorListPage(instanceId))
+      else userAnswers.get(SubcontractorListPage)
+
+    subcontractors.map(
+      _.subcontractors.map(subcontractor => toListRow(subcontractor, instanceId, useScopedRoutes))
+    )
+  }
+
+  private def listPageCall(
+    instanceId: String,
+    mode: Mode,
+    useScopedRoutes: Boolean,
+    page: Int = 1
+  ): Call =
+    if useScopedRoutes then routes.SubcontractorsListController.onPageLoadForInstance(instanceId, mode, page)
+    else routes.SubcontractorsListController.onPageLoad(instanceId, mode, page)
 
   private def toListRow(
-    subcontractor: GetSubcontractor
+    subcontractor: GetSubcontractor,
+    instanceId: String,
+    useScopedRoutes: Boolean
   )(implicit lang: Lang): SubcontractorsListRow = {
 
     val subbieResourceRef = getSubbieResourceRef(subcontractor)
@@ -168,7 +183,11 @@ class SubcontractorsListController @Inject() (
         .map(_.format(DateTimeFormats.shortDateFormat()))
         .getOrElse(""),
       subbieResourceRef = subbieResourceRef,
-      amendUrl = s"${config.cisTypeOfSubcontractorUrl}/amend/start/$subbieResourceRef/$StandardJourneyType"
+      amendUrl = if (useScopedRoutes) {
+        s"${config.cisTypeOfSubcontractorUrl}/amend/multi-tab/start/$subbieResourceRef/$StandardJourneyType?cisId=${encode(instanceId)}"
+      } else {
+        s"${config.cisTypeOfSubcontractorUrl}/amend/start/$subbieResourceRef/$StandardJourneyType"
+      }
     )
   }
 
@@ -397,15 +416,14 @@ class SubcontractorsListController @Inject() (
     instanceId: String,
     mode: Mode,
     page: Int,
-    filters: ListFilters
+    filters: ListFilters,
+    useScopedRoutes: Boolean
   )(implicit request: RequestHeader) =
     paginationService.paginate(
       allItems = filterRows(allRows, filters),
       currentPage = page,
       recordsPerPage = SubcontractorsListConstants.RecordsPerPage,
-      baseUrl = routes.SubcontractorsListController
-        .onPageLoad(instanceId, mode)
-        .url,
+      baseUrl = listPageCall(instanceId, mode, useScopedRoutes).url,
       queryString = queryString(filters)
     )
 
@@ -415,7 +433,8 @@ class SubcontractorsListController @Inject() (
     instanceId: String,
     mode: Mode,
     page: Int,
-    filters: ListFilters
+    filters: ListFilters,
+    useScopedRoutes: Boolean
   )(implicit request: Request[AnyContent]) = {
     val result =
       paginateRows(
@@ -423,7 +442,8 @@ class SubcontractorsListController @Inject() (
         instanceId,
         mode,
         page,
-        filters
+        filters,
+        useScopedRoutes
       )
 
     view(
@@ -440,7 +460,8 @@ class SubcontractorsListController @Inject() (
       filters.verificationStatus.value,
       filters.taxTreatment.value,
       filters.sortBy,
-      filters.sortOrder
+      filters.sortOrder,
+      useScopedRoutes
     )
   }
 
@@ -449,7 +470,8 @@ class SubcontractorsListController @Inject() (
     instanceId: String,
     mode: Mode,
     page: Int,
-    filters: ListFilters
+    filters: ListFilters,
+    useScopedRoutes: Boolean
   )(implicit request: Request[AnyContent]): Result =
     Ok(
       renderList(
@@ -458,7 +480,8 @@ class SubcontractorsListController @Inject() (
         instanceId,
         mode,
         page,
-        filters
+        filters,
+        useScopedRoutes
       )
     )
 
@@ -468,7 +491,8 @@ class SubcontractorsListController @Inject() (
     instanceId: String,
     mode: Mode,
     page: Int,
-    filters: ListFilters
+    filters: ListFilters,
+    useScopedRoutes: Boolean
   )(implicit request: Request[AnyContent]): Result = {
     val filtersForResults =
       if (formWithErrors.error("searchTerm").isDefined) {
@@ -484,7 +508,8 @@ class SubcontractorsListController @Inject() (
         instanceId,
         mode,
         page,
-        filtersForResults
+        filtersForResults,
+        useScopedRoutes
       )
     )
   }
@@ -494,12 +519,11 @@ class SubcontractorsListController @Inject() (
     mode: Mode,
     targetPage: Int,
     searchTerm: String,
-    filters: ListFilters
+    filters: ListFilters,
+    useScopedRoutes: Boolean
   ): Result = {
     val baseUrl =
-      routes.SubcontractorsListController
-        .onPageLoad(instanceId, mode, targetPage)
-        .url
+      listPageCall(instanceId, mode, useScopedRoutes, targetPage).url
 
     val filtersForRedirect =
       filters.copy(searchTerm = searchTerm.trim)
@@ -507,8 +531,10 @@ class SubcontractorsListController @Inject() (
     val qs =
       queryString(filtersForRedirect)
 
+    val separator = if (baseUrl.contains("?")) "&" else "?"
+
     Redirect(
-      if (qs.isEmpty) baseUrl else s"$baseUrl?$qs"
+      if (qs.isEmpty) baseUrl else s"$baseUrl$separator$qs"
     )
   }
 
@@ -523,14 +549,15 @@ class SubcontractorsListController @Inject() (
       andThen schemeAuthorisationGuard.forInstanceId(instanceId)) { implicit request =>
       implicit val lang: Lang = messagesApi.preferred(request).lang
 
-      rowsFromUserAnswers(request.userAnswers) match {
+      rowsFromUserAnswers(request.userAnswers, instanceId, useScopedRoutes = false) match {
         case Some(allRows) if allRows.nonEmpty =>
           renderPage(
             allRows,
             instanceId,
             mode,
             page,
-            getListFilters(request)
+            getListFilters(request),
+            useScopedRoutes = false
           )
 
         case Some(_) =>
@@ -551,7 +578,7 @@ class SubcontractorsListController @Inject() (
   ): Action[AnyContent] =
     (identify andThen getData andThen requireData) { implicit request =>
       implicit val lang: Lang = messagesApi.preferred(request).lang
-      rowsFromUserAnswers(request.userAnswers) match {
+      rowsFromUserAnswers(request.userAnswers, instanceId, useScopedRoutes = false) match {
         case Some(allRows) =>
           val formData =
             request.body.asFormUrlEncoded.getOrElse(Map.empty)
@@ -569,7 +596,8 @@ class SubcontractorsListController @Inject() (
                   instanceId,
                   mode,
                   page,
-                  filters
+                  filters,
+                  useScopedRoutes = false
                 ),
               searchTerm =>
                 redirectToFilteredList(
@@ -577,12 +605,104 @@ class SubcontractorsListController @Inject() (
                   mode,
                   getTargetPage(formData),
                   searchTerm,
-                  filters
+                  filters,
+                  useScopedRoutes = false
                 )
             )
 
         case None =>
           logger.error("[SubcontractorsListController][onSubmit] - SubcontractorListPage missing from userAnswers")
+          Redirect(
+            controllers.routes.JourneyRecoveryController.onPageLoad()
+          )
+      }
+    }
+
+  def onPageLoadForInstance(
+    instanceId: String,
+    mode: Mode,
+    page: Int = 1
+  ): Action[AnyContent] =
+    (identify
+      andThen getData
+      andThen requireData
+      andThen schemeAuthorisationGuard.forInstanceId(instanceId)) { implicit request =>
+
+      implicit val lang: Lang = messagesApi.preferred(request).lang
+
+      rowsFromUserAnswers(request.userAnswers, instanceId, useScopedRoutes = true) match {
+        case Some(allRows) if allRows.nonEmpty =>
+          renderPage(
+            allRows,
+            instanceId,
+            mode,
+            page,
+            getListFilters(request),
+            useScopedRoutes = true
+          )
+
+        case Some(_) =>
+          Redirect(routes.NoSubcontractorsExistController.onPageLoadForInstance(instanceId))
+
+        case None =>
+          logger.error(
+            s"[SubcontractorsListController][onPageLoadForInstance] - SubcontractorListPage missing from userAnswers for instanceId $instanceId"
+          )
+          Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
+      }
+    }
+
+  def onSubmitForInstance(
+    instanceId: String,
+    mode: Mode,
+    page: Int = 1
+  ): Action[AnyContent] =
+    (identify
+      andThen getData
+      andThen requireData
+      andThen schemeAuthorisationGuard.forInstanceId(instanceId)) { implicit request =>
+
+      implicit val lang: Lang = messagesApi.preferred(request).lang
+
+      rowsFromUserAnswers(request.userAnswers, instanceId, useScopedRoutes = true) match {
+        case Some(allRows) if allRows.nonEmpty =>
+          val formData =
+            request.body.asFormUrlEncoded.getOrElse(Map.empty)
+
+          val filters =
+            getFormFilters(formData)
+
+          form
+            .bindFromRequest()(request)
+            .fold(
+              formWithErrors =>
+                renderInvalidForm(
+                  formWithErrors,
+                  allRows,
+                  instanceId,
+                  mode,
+                  page,
+                  filters,
+                  useScopedRoutes = true
+                ),
+              searchTerm =>
+                redirectToFilteredList(
+                  instanceId,
+                  mode,
+                  getTargetPage(formData),
+                  searchTerm,
+                  filters,
+                  useScopedRoutes = true
+                )
+            )
+
+        case Some(_) =>
+          Redirect(routes.NoSubcontractorsExistController.onPageLoadForInstance(instanceId))
+
+        case None =>
+          logger.error(
+            s"[SubcontractorsListController][onSubmitForInstance] - SubcontractorListPage missing from userAnswers for instanceId $instanceId"
+          )
           Redirect(
             controllers.routes.JourneyRecoveryController.onPageLoad()
           )

@@ -78,6 +78,13 @@ class FrontendAppConfigSpec extends SpecBase {
       appConfig.cisOrgAppealUrl(taxOfficeNumber = "163", taxOfficeReference = "AB0063") mustBe
         "http://localhost:8081/pas/cis/org/163/AB0063/appeal"
     }
+
+    "must left-pad a tax office number that has lost its leading zeros" in new Setup {
+      appConfig.cisOrgAppealUrl(taxOfficeNumber = "68", taxOfficeReference = "RZ87245") mustBe
+        "http://localhost:8081/pas/cis/org/068/RZ87245/appeal"
+      appConfig.cisOrgAppealUrl(taxOfficeNumber = "5", taxOfficeReference = "RZ87245") mustBe
+        "http://localhost:8081/pas/cis/org/005/RZ87245/appeal"
+    }
   }
 
   "cisOrgGenericNoticesUrl" - {
@@ -85,6 +92,11 @@ class FrontendAppConfigSpec extends SpecBase {
     "must build the URL with tax office number and reference interpolated" in new Setup {
       appConfig.cisOrgGenericNoticesUrl(taxOfficeNumber = "163", taxOfficeReference = "AB0063") mustBe
         "http://localhost:8080/notice-view/cis/org/163/AB0063/generic-notices"
+    }
+
+    "must left-pad a tax office number that has lost its leading zeros" in new Setup {
+      appConfig.cisOrgGenericNoticesUrl(taxOfficeNumber = "68", taxOfficeReference = "RZ87245") mustBe
+        "http://localhost:8080/notice-view/cis/org/068/RZ87245/generic-notices"
     }
   }
 
@@ -175,6 +187,26 @@ class FrontendAppConfigSpec extends SpecBase {
         "http://localhost:6998/construction-industry-scheme/contractor-details/introduction"
     }
 
+    "must build the legacy contractor details management URL when multi-tab is disabled" in {
+      val appConfig = configWithMultiTab(false)
+      appConfig.contractorDetailsManagementUrl("CIS-123") mustBe
+        "http://localhost:6998/construction-industry-scheme/contractor-details/manage"
+      appConfig.contractorDetailsManagementUrlFor("CIS-123", "subcontractors") mustBe
+        "http://localhost:6998/construction-industry-scheme/contractor-details/manage?target=subcontractors"
+      appConfig.contractorDetailsManagementUrlFor("CIS-123", "contractorDetails") mustBe
+        "http://localhost:6998/construction-industry-scheme/contractor-details/manage"
+    }
+
+    "must build the per-client start URL when multi-tab is enabled" in {
+      val appConfig = configWithMultiTab(true)
+      appConfig.contractorDetailsManagementUrl("CIS-123") mustBe
+        "http://localhost:6998/construction-industry-scheme/contractor-details/manage/start/CIS-123"
+      appConfig.contractorDetailsManagementUrlFor("CIS-123", "subcontractors") mustBe
+        "http://localhost:6998/construction-industry-scheme/contractor-details/manage/start/CIS-123?target=subcontractors"
+      appConfig.contractorDetailsManagementUrlFor("CIS-123", "contractorDetails") mustBe
+        "http://localhost:6998/construction-industry-scheme/contractor-details/manage/start/CIS-123"
+    }
+
     "must contain the type of subcontractor URL" in new Setup {
       appConfig.cisTypeOfSubcontractorUrl mustBe
         "http://localhost:6998/construction-industry-scheme/subcontractor"
@@ -198,6 +230,13 @@ class FrontendAppConfigSpec extends SpecBase {
     appConfig.legacyCisServiceCoreUrl mustBe "/construction-ind-legacy"
     appConfig.legacyCisServiceFilingUrl mustBe "/cis-file-legacy"
   }
+
+  private def configWithMultiTab(enabled: Boolean): FrontendAppConfig =
+    applicationBuilder()
+      .configure("features.multi-tab-enabled" -> enabled)
+      .build()
+      .injector
+      .instanceOf[FrontendAppConfig]
 
   trait Setup {
     val app: Application             = applicationBuilder().build()

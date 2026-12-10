@@ -41,28 +41,49 @@ class VerificationHistoryController @Inject() (
 
   def onPageLoad(selectionStr: String): Action[AnyContent] =
     (identify andThen getData andThen requireData andThen requireCisId).async { implicit request =>
-      VerificationTaxYearSelection fromPath selectionStr match
-        case Some(selection) =>
-          verificationService
-            .getSubmittedVerifications(request.cisId)
-            .map { data =>
-              selection match
-                case AllTaxYears    =>
-                  verificationHistoryService.buildAllYearsViewModel(data, request.cisId) match
-                    case Some(vm) if vm.taxYears.nonEmpty => Ok(view(vm))
-                    case _                                => Ok(noHistoryView(request.cisId))
-                case TaxYear(start) =>
-                  verificationHistoryService.buildSingleYearViewModel(data, start, request.cisId) match
-                    case Some(vm) if vm.taxYears.nonEmpty => Ok(view(vm))
-                    case _                                => NotFound(notFoundView())
-            }
-            .recover { ex =>
-              logger.error(
-                "[VerificationHistoryController][onPageLoad] - failed to retrieve submitted verifications",
-                ex
-              )
-              Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
-            }
-        case None            => Future.successful(NotFound(notFoundView()))
+      loadHistory(selectionStr, request.cisId)
     }
+
+  def onPageLoadForInstance(selectionStr: String, instanceId: String): Action[AnyContent] =
+    (identify andThen getData andThen requireData andThen schemeAuthorisationGuard.forInstanceId(instanceId)).async {
+      implicit request =>
+        loadHistory(selectionStr, instanceId, useInstanceRoutes = true)
+    }
+
+  private def loadHistory(
+    selectionStr: String,
+    instanceId: String,
+    useInstanceRoutes: Boolean = false
+  )(implicit request: play.api.mvc.Request[AnyContent]): Future[play.api.mvc.Result] =
+    VerificationTaxYearSelection fromPath selectionStr match
+      case Some(selection) =>
+        verificationService
+          .getSubmittedVerifications(instanceId)
+          .map { data =>
+            selection match
+              case AllTaxYears    =>
+                val viewModel =
+                  if useInstanceRoutes then
+                    verificationHistoryService.buildAllYearsViewModelForInstance(data, instanceId)
+                  else verificationHistoryService.buildAllYearsViewModel(data, instanceId)
+                viewModel match
+                  case Some(vm) if vm.taxYears.nonEmpty => Ok(view(vm))
+                  case _                                => Ok(noHistoryView(instanceId))
+              case TaxYear(start) =>
+                val viewModel =
+                  if useInstanceRoutes then
+                    verificationHistoryService.buildSingleYearViewModelForInstance(data, start, instanceId)
+                  else verificationHistoryService.buildSingleYearViewModel(data, start, instanceId)
+                viewModel match
+                  case Some(vm) if vm.taxYears.nonEmpty => Ok(view(vm))
+                  case _                                => NotFound(notFoundView())
+          }
+          .recover { ex =>
+            logger.error(
+              "[VerificationHistoryController][onPageLoad] - failed to retrieve submitted verifications",
+              ex
+            )
+            Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
+          }
+      case None            => Future.successful(NotFound(notFoundView()))
 }

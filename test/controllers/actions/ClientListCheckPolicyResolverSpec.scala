@@ -133,5 +133,87 @@ class ClientListCheckPolicyResolverSpec extends SpecBase {
         )
       ) mustBe true
     }
+
+    "must use the route-specific scheme check for scoped submitted-return routes" in {
+      val scopedRoute = request(
+        "GET",
+        "controllers.history.SubmittedReturnsController",
+        "onPageLoadAllYearsForInstance"
+      )
+
+      resolver.resolve(scopedRoute) mustBe GroupA
+      resolver.shouldRunCentralHasClient(scopedRoute) mustBe false
+    }
+
+    Seq(
+      "onPageLoadForInstance",
+      "onDeleteRedirectForInstance",
+      "onContinueRedirectForInstance"
+    ).foreach { action =>
+      s"must classify scoped incomplete-return $action as GroupA and use route-specific authorisation" in {
+        val scopedRoute = request(
+          "GET",
+          "controllers.history.IncompleteReturnsController",
+          action
+        )
+
+        resolver.resolve(scopedRoute) mustBe GroupA
+        resolver.shouldRunCentralHasClient(scopedRoute) mustBe false
+      }
+    }
+
+    Seq(
+      "VerificationHistoryController",
+      "VerificationHistorySelectTaxYearController",
+      "VerificationRequestController",
+      "SubcontractorSubmissionReceiptController"
+    ).foreach { controller =>
+      s"must use the route-specific scheme check for scoped verification-history $controller GET requests" in {
+        val scopedRoute = request(
+          "GET",
+          s"controllers.verify.$controller",
+          "onPageLoadForInstance"
+        )
+
+        resolver.resolve(scopedRoute) mustBe GroupA
+        resolver.shouldRunCentralHasClient(scopedRoute) mustBe false
+      }
+    }
+
+    Seq(
+      "GetSubcontractorListController",
+      "SubcontractorsListController",
+      "NoSubcontractorsExistController",
+      "GetSubcontractorForDeleteController",
+      "DeleteSubcontractorYesNoController",
+      "CannotDeleteSubcontractorController",
+      "SubcontractorDeletedConfirmationController"
+    ).foreach { controller =>
+      s"must use the route-specific scheme check for scoped $controller GET requests" in {
+        val scopedRoute = request(
+          "GET",
+          s"controllers.subcontractors.$controller",
+          "onPageLoadForInstance"
+        )
+
+        resolver.resolve(scopedRoute) mustBe GroupA
+        resolver.shouldRunCentralHasClient(scopedRoute) mustBe false
+      }
+    }
+
+    Seq(
+      "SubcontractorsListController",
+      "DeleteSubcontractorYesNoController"
+    ).foreach { controller =>
+      s"must return Exempt for scoped $controller POST requests" in {
+        val scopedRoute = request(
+          "POST",
+          s"controllers.subcontractors.$controller",
+          "onSubmitForInstance"
+        )
+
+        resolver.resolve(scopedRoute) mustBe Exempt
+      }
+    }
   }
 }

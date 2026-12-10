@@ -16,6 +16,7 @@
 
 package controllers.actions
 
+import connectors.ConstructionIndustrySchemeConnector
 import controllers.actions.ClientListCheckRedirects.{systemError, unauthorised}
 import models.audit.AuthFailureAuditEventModel
 import models.requests.{DataRequest, IdentifierRequest}
@@ -34,6 +35,7 @@ import scala.util.control.NonFatal
 @Singleton
 class SchemeAuthorisationGuard @Inject() (
   cisService: ConstructionIndustrySchemeService,
+  cisConnector: ConstructionIndustrySchemeConnector,
   sessionRepository: SessionRepository,
   auditService: AuditService
 )(using ec: ExecutionContext)
@@ -45,14 +47,45 @@ class SchemeAuthorisationGuard @Inject() (
       override protected def executionContext: ExecutionContext = ec
 
       override protected def filter[A](request: DataRequest[A]): Future[Option[Result]] =
-        if request.isAgent then {
+        if (request.isAgent) {
+          checkAgentForInstanceId(request, instanceId, unauthorisedWithSession(request))
+        } else if request.userAnswers.get(CisIdPage).contains(instanceId) then {
+          Future.successful(None)
+        } else {
+          given HeaderCarrier = HeaderCarrierConverter.fromRequestAndSession(request, request.session)
+          cisConnector
+            .getCisTaxpayer()
+            .map { taxpayer =>
+              if (taxpayer.uniqueId.trim == instanceId) None
+              else Some(unauthorisedWithSession(request))
+            }
+            .recover { case NonFatal(ex) =>
+              logger.error(s"[SchemeAuthorisationGuard] Error authorising instanceId=$instanceId", ex)
+              Some(systemError)
+            }
+        }
+    }
+
+  def forAuthorisedInstanceId(instanceId: String): ActionFilter[DataRequest] =
+    new ActionFilter[DataRequest] {
+
+      override protected def executionContext: ExecutionContext = ec
+
+      override protected def filter[A](request: DataRequest[A]): Future[Option[Result]] =
+        if (request.isAgent) {
           checkAgentForInstanceId(request, instanceId, unauthorisedWithSession(request))
         } else {
-          val authorised = request.userAnswers.get(CisIdPage).contains(instanceId)
-          Future.successful(
-            if authorised then None
-            else Some(unauthorisedWithSession(request))
-          )
+          given HeaderCarrier = HeaderCarrierConverter.fromRequestAndSession(request, request.session)
+          cisConnector
+            .getCisTaxpayer()
+            .map { taxpayer =>
+              if (taxpayer.uniqueId.trim == instanceId) None
+              else Some(unauthorisedWithSession(request))
+            }
+            .recover { case NonFatal(ex) =>
+              logger.error(s"[SchemeAuthorisationGuard] Error authorising instanceId=$instanceId", ex)
+              Some(systemError)
+            }
         }
     }
 

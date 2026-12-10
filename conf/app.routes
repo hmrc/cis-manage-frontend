@@ -16,13 +16,29 @@ GET   /check-your-answers  controllers.CheckYourAnswersController.onPageLoad()
 GET   /subcontractors/delete-subcontractor/:verificationNumber  controllers.subcontractors.DeleteSubcontractorYesNoController.onPageLoad(verificationNumber: Long, mode: Mode = NormalMode)
 POST  /subcontractors/delete-subcontractor/:verificationNumber  controllers.subcontractors.DeleteSubcontractorYesNoController.onSubmit(verificationNumber: Long, mode: Mode = NormalMode)
 
+# Multi-tab
+GET   /subcontractors/:instanceId/delete-subcontractor/:subbieResourceRef  controllers.subcontractors.DeleteSubcontractorYesNoController.onPageLoadForInstance(instanceId: String, subbieResourceRef: Long, mode: Mode = NormalMode)
+POST  /subcontractors/:instanceId/delete-subcontractor/:subbieResourceRef  controllers.subcontractors.DeleteSubcontractorYesNoController.onSubmitForInstance(instanceId: String, subbieResourceRef: Long, mode: Mode = NormalMode)
+
 GET   /subcontractors/subcontractor-deleted  controllers.subcontractors.SubcontractorDeletedConfirmationController.onPageLoad()
+
+# Multi-tab
+GET  /subcontractors/:instanceId/subcontractor-deleted/:subbieResourceRef  controllers.subcontractors.SubcontractorDeletedConfirmationController.onPageLoadForInstance(instanceId: String, subbieResourceRef: Long)
 
 GET   /subcontractors/cannot-delete-subcontractor-warning  controllers.subcontractors.CannotDeleteSubcontractorController.onPageLoad()
 
+# Multi-tab
+GET  /subcontractors/:instanceId/cannot-delete-subcontractor-warning/:subbieResourceRef  controllers.subcontractors.CannotDeleteSubcontractorController.onPageLoadForInstance(instanceId: String, subbieResourceRef: Long)
+
 GET   /subcontractors/no-subcontractors-to-view  controllers.subcontractors.NoSubcontractorsExistController.onPageLoad()
 
+# Multi-tab
+GET  /subcontractors/:instanceId/no-subcontractors-to-view  controllers.subcontractors.NoSubcontractorsExistController.onPageLoadForInstance(instanceId: String)
+
 GET   /subcontractors/:subbieResourceRef/delete-status  controllers.subcontractors.GetSubcontractorForDeleteController.onPageLoad(subbieResourceRef: Long)
+
+# Multi-tab
+GET  /subcontractors/:instanceId/:subbieResourceRef/delete-status  controllers.subcontractors.GetSubcontractorForDeleteController.onPageLoadForInstance(instanceId: String, subbieResourceRef: Long)
 
 GET   /authorisation-check-in-progress                        controllers.SecurityCheckController.onPageLoad()
 GET   /authorisation-check-in-progress/client-list/:returnTo  controllers.SecurityCheckController.onClientListCheck(returnTo: String, instanceId: Option[String] ?= None, mode: Option[String] ?= None)
@@ -33,7 +49,15 @@ POST  /subcontractors/:instanceId/your-subcontractors         controllers.subcon
 GET   /subcontractors/:instanceId/change-your-subcontractors  controllers.subcontractors.SubcontractorsListController.onPageLoad(instanceId: String, mode: Mode = CheckMode, page: Int ?= 1)
 POST  /subcontractors/:instanceId/change-your-subcontractors  controllers.subcontractors.SubcontractorsListController.onSubmit(instanceId: String, mode: Mode = CheckMode, page: Int ?= 1)
 
-GET   /subcontractors/retrieve  controllers.subcontractors.GetSubcontractorListController.onPageLoad()
+# Multi-tab
+GET   /subcontractors/:instanceId/view-your-subcontractors         controllers.subcontractors.SubcontractorsListController.onPageLoadForInstance(instanceId: String, mode: Mode = NormalMode, page: Int ?= 1)
+POST  /subcontractors/:instanceId/view-your-subcontractors         controllers.subcontractors.SubcontractorsListController.onSubmitForInstance(instanceId: String, mode: Mode = NormalMode, page: Int ?= 1)
+GET   /subcontractors/:instanceId/change-view-your-subcontractors  controllers.subcontractors.SubcontractorsListController.onPageLoadForInstance(instanceId: String, mode: Mode = CheckMode, page: Int ?= 1)
+POST  /subcontractors/:instanceId/change-view-your-subcontractors  controllers.subcontractors.SubcontractorsListController.onSubmitForInstance(instanceId: String, mode: Mode = CheckMode, page: Int ?= 1)
+
+GET   /subcontractors/retrieve                                controllers.subcontractors.GetSubcontractorListController.onPageLoad()
+# Multi-tab
+GET  /subcontractors/:instanceId/get-subcontractor-list       controllers.subcontractors.GetSubcontractorListController.onPageLoadForInstance(instanceId: String)
 
 # Errors & Auth
 GET  /there-is-a-problem               controllers.JourneyRecoveryController.onPageLoad(continueUrl: Option[RedirectUrl] ?= None)
@@ -110,34 +134,56 @@ GET  /manage-your-cis-return/incomplete-returns                                 
 GET  /manage-your-cis-return/incomplete-returns/delete-return/:monthlyReturnId    controllers.history.IncompleteReturnsController.onDeleteRedirect(monthlyReturnId: Long)
 GET  /manage-your-cis-return/incomplete-returns/continue-return/:monthlyReturnId  controllers.history.IncompleteReturnsController.onContinueRedirect(monthlyReturnId: Long)
 
+GET  /manage-your-cis-return/:instanceId/incomplete-returns                                   controllers.history.IncompleteReturnsController.onPageLoadForInstance(instanceId: String)
+GET  /manage-your-cis-return/:instanceId/incomplete-returns/delete-return/:monthlyReturnId    controllers.history.IncompleteReturnsController.onDeleteRedirectForInstance(instanceId: String, monthlyReturnId: Long)
+GET  /manage-your-cis-return/:instanceId/incomplete-returns/continue-return/:monthlyReturnId  controllers.history.IncompleteReturnsController.onContinueRedirectForInstance(instanceId: String, monthlyReturnId: Long)
+
 # Delete
 GET   /delete/delete-monthly-return              controllers.delete.DeleteMonthlyReturnController.onPageLoad(mode: Mode = NormalMode)
 POST  /delete/delete-monthly-return              controllers.delete.DeleteMonthlyReturnController.onSubmit(mode: Mode = NormalMode)
+GET   /delete/delete-monthly-return/:instanceId/:monthlyReturnId  controllers.delete.DeleteMonthlyReturnController.onPageLoadForInstance(instanceId: String, monthlyReturnId: Long, mode: Mode = NormalMode)
+POST  /delete/delete-monthly-return/:instanceId/:monthlyReturnId  controllers.delete.DeleteMonthlyReturnController.onSubmitForInstance(instanceId: String, monthlyReturnId: Long, mode: Mode = NormalMode)
 
 GET   /delete/delete-nil-monthly-return          controllers.delete.DeleteNilMonthlyReturnController.onPageLoad(mode: Mode = NormalMode)
 POST  /delete/delete-nil-monthly-return          controllers.delete.DeleteNilMonthlyReturnController.onSubmit(mode: Mode = NormalMode)
+GET   /delete/delete-nil-monthly-return/:instanceId/:monthlyReturnId  controllers.delete.DeleteNilMonthlyReturnController.onPageLoadForInstance(instanceId: String, monthlyReturnId: Long, mode: Mode = NormalMode)
+POST  /delete/delete-nil-monthly-return/:instanceId/:monthlyReturnId  controllers.delete.DeleteNilMonthlyReturnController.onSubmitForInstance(instanceId: String, monthlyReturnId: Long, mode: Mode = NormalMode)
 
 GET   /delete/delete-amended-monthly-return      controllers.delete.DeleteAmendedMonthlyReturnController.onPageLoad(mode: Mode = NormalMode)
 POST  /delete/delete-amended-monthly-return      controllers.delete.DeleteAmendedMonthlyReturnController.onSubmit(mode: Mode = NormalMode)
+GET   /delete/delete-amended-monthly-return/:instanceId/:monthlyReturnId  controllers.delete.DeleteAmendedMonthlyReturnController.onPageLoadForInstance(instanceId: String, monthlyReturnId: Long, mode: Mode = NormalMode)
+POST  /delete/delete-amended-monthly-return/:instanceId/:monthlyReturnId  controllers.delete.DeleteAmendedMonthlyReturnController.onSubmitForInstance(instanceId: String, monthlyReturnId: Long, mode: Mode = NormalMode)
 
 GET   /delete/delete-amended-nil-monthly-return  controllers.delete.DeleteAmendedNilMonthlyReturnController.onPageLoad(mode: Mode = NormalMode)
 POST  /delete/delete-amended-nil-monthly-return  controllers.delete.DeleteAmendedNilMonthlyReturnController.onSubmit(mode: Mode = NormalMode)
+GET   /delete/delete-amended-nil-monthly-return/:instanceId/:monthlyReturnId  controllers.delete.DeleteAmendedNilMonthlyReturnController.onPageLoadForInstance(instanceId: String, monthlyReturnId: Long, mode: Mode = NormalMode)
+POST  /delete/delete-amended-nil-monthly-return/:instanceId/:monthlyReturnId  controllers.delete.DeleteAmendedNilMonthlyReturnController.onSubmitForInstance(instanceId: String, monthlyReturnId: Long, mode: Mode = NormalMode)
 
 # History
 GET   /history/view-tax-year-submission-history  controllers.history.SubmittedReturnsChooseTaxYearController.onPageLoad()
 POST  /history/view-tax-year-submission-history  controllers.history.SubmittedReturnsChooseTaxYearController.onSubmit()
 
+GET   /history/:instanceId/view-tax-year-submission-history  controllers.history.SubmittedReturnsChooseTaxYearController.onPageLoadForInstance(instanceId: String)
+POST  /history/:instanceId/view-tax-year-submission-history  controllers.history.SubmittedReturnsChooseTaxYearController.onSubmitForInstance(instanceId: String)
+
 GET   /history/monthly-return-submission-details  controllers.history.PrintSubmissionDetailsController.onPageLoad(taxYear: Int, taxMonth: Int, amendment: String, from: String ?= "all")
+GET   /history/:instanceId/monthly-return-submission-details  controllers.history.PrintSubmissionDetailsController.onPageLoadForInstance(instanceId: String, taxYear: Int, taxMonth: Int, amendment: String, from: String ?= "all")
 
 GET   /history/monthly-return-history-all-tax-years                        controllers.history.SubmittedReturnsController.onPageLoadAllYears()
 GET   /history/monthly-return-history-tax-year/:taxYear                    controllers.history.SubmittedReturnsController.onPageLoadSingleYear(taxYear)
-GET   /history/monthly-return-history/in-progress-return/:monthlyReturnId  controllers.history.SubmittedReturnsController.onInProgressRedirect(monthlyReturnId: Long)
 GET   /history/amend/:taxYear/:taxMonth                                    controllers.history.SubmittedReturnsController.startAmendment(taxYear: Int, taxMonth: Int)
 GET   /monthly-return/confirmation-history                                 controllers.history.SubmittedReturnsController.viewSubmissionReceipt(taxYear: Int, taxMonth: Int, amendment: String)
 
+GET   /history/:instanceId/monthly-return-history-all-tax-years                        controllers.history.SubmittedReturnsController.onPageLoadAllYearsForInstance(instanceId: String)
+GET   /history/:instanceId/monthly-return-history-tax-year/:taxYear                    controllers.history.SubmittedReturnsController.onPageLoadSingleYearForInstance(instanceId: String, taxYear: String)
+GET   /history/:instanceId/amend/:taxYear/:taxMonth                                    controllers.history.SubmittedReturnsController.startAmendmentForInstance(instanceId: String, taxYear: Int, taxMonth: Int)
+GET   /history/:instanceId/monthly-return/confirmation-history                        controllers.history.SubmittedReturnsController.viewSubmissionReceiptForInstance(instanceId: String, taxYear: Int, taxMonth: Int, amendment: String)
+
 GET   /no-return-submitted  controllers.history.NoReturnsSubmittedController.onPageLoad()
+GET   /:instanceId/no-return-submitted  controllers.history.NoReturnsSubmittedController.onPageLoadForInstance(instanceId: String)
 
 GET   /no-incomplete-returns  controllers.history.NoIncompleteReturnsController.onPageLoad()
+GET   /no-incomplete-returns/:instanceId  controllers.history.NoIncompleteReturnsController.onPageLoadForInstance(instanceId: String)
 
 # Verify
 GET   /verify/verification-request        controllers.verify.VerificationRequestController.onPageLoad(verificationBatchId: Long)
@@ -146,6 +192,13 @@ GET   /verify/history/submission-receipt  controllers.verify.SubcontractorSubmis
 
 GET   /verify/history/select-tax-year     controllers.verify.VerificationHistorySelectTaxYearController.onPageLoad()
 POST  /verify/history/select-tax-year     controllers.verify.VerificationHistorySelectTaxYearController.onSubmit()
+
+# Multi-tab verification history
+GET   /verify/history/select-tax-year/:instanceId  controllers.verify.VerificationHistorySelectTaxYearController.onPageLoadForInstance(instanceId: String)
+POST  /verify/history/select-tax-year/:instanceId  controllers.verify.VerificationHistorySelectTaxYearController.onSubmitForInstance(instanceId: String)
+GET   /verify/verification-request/:verificationBatchId/:instanceId  controllers.verify.VerificationRequestController.onPageLoadForInstance(verificationBatchId: Long, instanceId: String)
+GET   /verify/history/submission-receipt/:verificationBatchId/:instanceId  controllers.verify.SubcontractorSubmissionReceiptController.onPageLoadForInstance(verificationBatchId: Long, instanceId: String)
+GET   /verify/history/:selection/:instanceId  controllers.verify.VerificationHistoryController.onPageLoadForInstance(selection: String, instanceId: String)
 
 GET   /verify/history/:selection          controllers.verify.VerificationHistoryController.onPageLoad(selection: String)
 

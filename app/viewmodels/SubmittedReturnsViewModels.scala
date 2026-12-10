@@ -19,7 +19,8 @@ package viewmodels
 case class SubmittedReturnsPageViewModel(
   taxYears: Seq[TaxYearHistoryViewModel],
   selectedTaxYear: Option[String],
-  showReturnToTaxYearsLink: Boolean = false
+  showReturnToTaxYearsLink: Boolean = false,
+  instanceId: Option[String] = None
 ) {
   val showTaxYearHeadings: Boolean = taxYears.size > 1
 }

@@ -173,28 +173,42 @@ class FrontendAppConfig @Inject() (configuration: Configuration) {
   def authoriseClientRequestUrl(agentCode: String): String =
     s"$portalAccountBaseUrl${authoriseClientRequestPath.replace("{agentCode}", agentCode)}"
 
+  // Tax office numbers are always 3 digits, but upstream data can drop leading zeros (e.g. "068" -> "68").
+  private def padTaxOfficeNumber(taxOfficeNumber: String): String = {
+    val trimmed = taxOfficeNumber.trim
+    if (trimmed.nonEmpty && trimmed.length < 3 && trimmed.forall(_.isDigit)) trimmed.reverse.padTo(3, '0').reverse
+    else trimmed
+  }
+
   def cisOrgAppealUrl(taxOfficeNumber: String, taxOfficeReference: String): String =
-    s"$pasBaseUrl${cisOrgAppealPath.replace("{taxOfficeNumber}", taxOfficeNumber).replace("{taxOfficeReference}", taxOfficeReference)}"
+    s"$pasBaseUrl${cisOrgAppealPath.replace("{taxOfficeNumber}", padTaxOfficeNumber(taxOfficeNumber)).replace("{taxOfficeReference}", taxOfficeReference)}"
 
   def cisOrgGenericNoticesUrl(taxOfficeNumber: String, taxOfficeReference: String): String =
-    s"$noticeViewerBaseUrl${cisOrgGenericNoticesPath.replace("{taxOfficeNumber}", taxOfficeNumber).replace("{taxOfficeReference}", taxOfficeReference)}"
+    s"$noticeViewerBaseUrl${cisOrgGenericNoticesPath.replace("{taxOfficeNumber}", padTaxOfficeNumber(taxOfficeNumber)).replace("{taxOfficeReference}", taxOfficeReference)}"
 
-  lazy val cisTypeOfSubcontractorUrl: String        =
+  lazy val cisTypeOfSubcontractorUrl: String                    =
     s"$cisContractorFrontendBaseUrl${configuration.get[String]("urls.addSubcontractor")}"
-  lazy val cisVerifySubcontractorUrl: String        =
+  lazy val cisVerifySubcontractorUrl: String                    =
     s"$cisContractorFrontendBaseUrl${configuration.get[String]("urls.cisVerifySubcontractor")}"
-  lazy val cisCheckVerificationResultsUrl: String   =
+  lazy val cisCheckVerificationResultsUrl: String               =
     s"$cisContractorFrontendBaseUrl${configuration.get[String]("urls.cisCheckVerificationResults")}"
-  lazy val contractorDetailsIntroductionUrl: String =
+  lazy val contractorDetailsIntroductionUrl: String             =
     s"$cisContractorFrontendBaseUrl${configuration.get[String]("urls.contractorDetailsIntroduction")}"
-  lazy val contractorDetailsManagementUrl: String   =
+  private lazy val contractorDetailsManagementLegacyUrl: String =
     s"$cisContractorFrontendBaseUrl${configuration.get[String]("urls.contractorDetailsManagement")}"
+  private lazy val contractorDetailsManagementStartUrl: String  =
+    s"$cisContractorFrontendBaseUrl${configuration.get[String]("urls.contractorDetailsManagementStart")}"
 
   private val contractorDetailsTargetKeys = Set("manageYourCisReturn", "subcontractors")
 
-  def contractorDetailsManagementUrlFor(targetKey: String): String =
-    if (contractorDetailsTargetKeys.contains(targetKey)) s"$contractorDetailsManagementUrl?target=$targetKey"
-    else contractorDetailsManagementUrl
+  def contractorDetailsManagementUrl(instanceId: String): String =
+    if (multiTabEnabled) s"$contractorDetailsManagementStartUrl/$instanceId"
+    else contractorDetailsManagementLegacyUrl
+
+  def contractorDetailsManagementUrlFor(instanceId: String, targetKey: String): String =
+    if (contractorDetailsTargetKeys.contains(targetKey))
+      s"${contractorDetailsManagementUrl(instanceId)}?target=$targetKey"
+    else contractorDetailsManagementUrl(instanceId)
 
   def cisVerifySubcontractorUrlFor(instanceId: String): String =
     if (multiTabEnabled) s"$cisVerifySubcontractorUrl/$instanceId"

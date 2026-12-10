@@ -26,8 +26,9 @@ import play.api.test.Helpers.*
 import views.html.SubcontractorsLandingPageView
 
 class SubcontractorsLandingPageControllerSpec extends UnitSpec {
+
   import org.mockito.ArgumentMatchers.{any, eq => eqTo}
-  import org.mockito.Mockito.when
+  import org.mockito.Mockito.{verify, when}
   import play.twirl.api.Html
 
   implicit val appConfig: FrontendAppConfig = mock[FrontendAppConfig]
@@ -36,11 +37,17 @@ class SubcontractorsLandingPageControllerSpec extends UnitSpec {
   private val stubContent   = "Subcontractors Landing Page"
   private val cisAccountUrl = "/manage-example"
 
+  private val legacyVerifySubcontractorsUrl =
+    "/final-validations/verify-subcontractors"
+
+  private val scopedVerifySubcontractorsUrl =
+    s"$legacyVerifySubcontractorsUrl/$cisId"
+
   when(appConfig.constructionIndustryOrgAccountUrl)
     .thenReturn(cisAccountUrl)
 
   when(
-    stubView.apply(eqTo(cisAccountUrl), eqTo(cisId))(
+    stubView.apply(eqTo(cisAccountUrl), any[String], any[String], any[String])(
       any[Request[_]],
       any[Messages]
     )
@@ -52,6 +59,11 @@ class SubcontractorsLandingPageControllerSpec extends UnitSpec {
   "SubcontractorsLandingPageController" - {
 
     "must return OK and the correct view for a GET" in {
+      when(appConfig.multiTabEnabled).thenReturn(false)
+
+      when(appConfig.cisVerifySubcontractorUrlFor(cisId))
+        .thenReturn(legacyVerifySubcontractorsUrl)
+
       val userAnswers = emptyUserAnswers
         .set(CisIdPage, cisId)
         .success
@@ -63,6 +75,45 @@ class SubcontractorsLandingPageControllerSpec extends UnitSpec {
 
       status(result) mustBe OK
       contentAsString(result) mustEqual stubContent
+
+      verify(stubView).apply(
+        eqTo(cisAccountUrl),
+        eqTo(controllers.subcontractors.routes.GetSubcontractorListController.onPageLoad().url),
+        eqTo(controllers.verify.routes.VerificationHistorySelectTaxYearController.onPageLoad().url),
+        eqTo(legacyVerifySubcontractorsUrl)
+      )(
+        any[Request[_]],
+        any[Messages]
+      )
+    }
+
+    "must use scoped subcontractor URLs when multi-tab is enabled" in {
+      when(appConfig.multiTabEnabled).thenReturn(true)
+
+      when(appConfig.cisVerifySubcontractorUrlFor(cisId))
+        .thenReturn(scopedVerifySubcontractorsUrl)
+
+      val userAnswers = emptyUserAnswers
+        .set(CisIdPage, cisId)
+        .success
+        .value
+
+      mockControllerComponents.setUserAnswers(Some(userAnswers))
+
+      val result = controllerUnderTest.onPageLoad(cisId)(FakeRequest())
+
+      status(result) mustBe OK
+      contentAsString(result) mustEqual stubContent
+
+      verify(stubView).apply(
+        eqTo(cisAccountUrl),
+        eqTo(controllers.subcontractors.routes.GetSubcontractorListController.onPageLoadForInstance(cisId).url),
+        eqTo(controllers.verify.routes.VerificationHistorySelectTaxYearController.onPageLoadForInstance(cisId).url),
+        eqTo(scopedVerifySubcontractorsUrl)
+      )(
+        any[Request[_]],
+        any[Messages]
+      )
     }
   }
 }

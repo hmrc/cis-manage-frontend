@@ -50,30 +50,49 @@ class SubmittedReturnsService @Inject() (
   def buildAllYearsViewModel(data: SubmittedReturnsData, instanceId: String)(implicit
     lang: Lang
   ): Option[SubmittedReturnsPageViewModel] =
-    val taxYearSections = buildTaxYearSections(data, AllYears, instanceId)
+    buildAllYearsViewModel(data, instanceId, useScopedRoutes = false)
+
+  def buildAllYearsViewModel(
+    data: SubmittedReturnsData,
+    instanceId: String,
+    useScopedRoutes: Boolean
+  )(implicit lang: Lang): Option[SubmittedReturnsPageViewModel] = {
+    val scopedInstanceId = Option.when(useScopedRoutes)(instanceId)
+    val taxYearSections  = buildTaxYearSections(data, AllYears, instanceId, scopedInstanceId)
 
     Some(
       SubmittedReturnsPageViewModel(
         taxYears = taxYearSections,
         selectedTaxYear = None,
-        showReturnToTaxYearsLink = taxYearSections.size > 1
+        showReturnToTaxYearsLink = taxYearSections.size > 1,
+        instanceId = scopedInstanceId
       )
     )
+  }
+
+  def buildSingleYearViewModel(data: SubmittedReturnsData, taxYear: String, instanceId: String)(implicit
+    lang: Lang
+  ): Option[SubmittedReturnsPageViewModel] =
+    buildSingleYearViewModel(data, taxYear, instanceId, useScopedRoutes = false)
 
   def buildSingleYearViewModel(
     data: SubmittedReturnsData,
     taxYear: String,
-    instanceId: String
-  )(implicit lang: Lang): Option[SubmittedReturnsPageViewModel] =
+    instanceId: String,
+    useScopedRoutes: Boolean
+  )(implicit lang: Lang): Option[SubmittedReturnsPageViewModel] = {
+    val scopedInstanceId = Option.when(useScopedRoutes)(instanceId)
     taxYear.toIntOption.map { taxYearInt =>
-      val taxYearSections = buildTaxYearSections(data, SingleYear, instanceId)
+      val taxYearSections = buildTaxYearSections(data, SingleYear, instanceId, scopedInstanceId)
 
       SubmittedReturnsPageViewModel(
         taxYears = taxYearSections.filter(_.fromYear == taxYearInt),
         selectedTaxYear = Some(taxYear),
-        showReturnToTaxYearsLink = taxYearSections.size > 1
+        showReturnToTaxYearsLink = taxYearSections.size > 1,
+        instanceId = scopedInstanceId
       )
     }
+  }
 
   def createAmendmentHandoff(
     data: SubmittedReturnsData,
@@ -148,7 +167,7 @@ class SubmittedReturnsService @Inject() (
         data.monthlyReturnItems.flatMap(_.totalDeducted).map(_.replace(",", "")).map(BigDecimal(_)).sum
       )
     val subcontractors       =
-      data.monthlyReturnItems.map { item =>
+      Utils.sortByName(data.monthlyReturnItems.map { item =>
         SubcontractorPayment(
           name = item.subcontractorName.getOrElse(""),
           verificationNumber = item.verificationNumber.getOrElse(""),
@@ -156,7 +175,7 @@ class SubmittedReturnsService @Inject() (
           costOfMaterials = Utils.formatCurrency(Utils.toBigDecimal(item.costOfMaterials)),
           taxDeducted = Utils.formatCurrency(Utils.toBigDecimal(item.totalDeducted))
         )
-      }
+      })(_.name)
 
     SubmittedReturnPrintViewModel(
       monthYear = Utils.monthYear(data.taxYear, data.taxMonth, langCode),
@@ -180,7 +199,8 @@ class SubmittedReturnsService @Inject() (
   private def buildTaxYearSections(
     data: SubmittedReturnsData,
     source: SubmittedReturnsHistorySource,
-    instanceId: String
+    instanceId: String,
+    scopedInstanceId: Option[String]
   )(implicit lang: Lang): Seq[TaxYearHistoryViewModel] = {
     val rowsWithTaxYear =
       data.monthlyReturns
@@ -188,7 +208,7 @@ class SubmittedReturnsService @Inject() (
         .map { monthlyReturn =>
           val submissionOpt = data.submissions.find(_.activeObjectId.contains(monthlyReturn.monthlyReturnId))
           val fromYear      = taxYearFromYear(monthlyReturn.taxYear, monthlyReturn.taxMonth)
-          fromYear -> toRowViewModel(monthlyReturn, submissionOpt, source, instanceId)
+          fromYear -> toRowViewModel(monthlyReturn, submissionOpt, source, instanceId, scopedInstanceId)
         }
 
     rowsWithTaxYear
@@ -218,30 +238,46 @@ class SubmittedReturnsService @Inject() (
     monthlyReturn: SubmittedMonthlyReturnData,
     submissionOpt: Option[SubmittedSubmissionData],
     source: SubmittedReturnsHistorySource,
-    instanceId: String
+    instanceId: String,
+    scopedInstanceId: Option[String]
   )(implicit lang: Lang): SubmittedReturnsRowViewModel = {
     val periodEndText     = buildReturnPeriodEnd(monthlyReturn)
     val returnType        = buildReturnType(monthlyReturn)
     val dateSubmittedText = buildDateSubmittedText(submissionOpt)
-    val amendUrl          = buildAmendUrl(monthlyReturn)
+    val amendUrl          = buildAmendUrl(monthlyReturn, scopedInstanceId)
+    val sourceValue       = source.queryValue
+    val monthlyReturnUrl  = scopedInstanceId match {
+      case Some(scopedId) =>
+        controllers.history.routes.PrintSubmissionDetailsController
+          .onPageLoadForInstance(
+            scopedId,
+            monthlyReturn.taxYear,
+            monthlyReturn.taxMonth,
+            monthlyReturn.amendment,
+            sourceValue
+          )
+          .url
+      case None           =>
+        controllers.history.routes.PrintSubmissionDetailsController
+          .onPageLoad(monthlyReturn.taxYear, monthlyReturn.taxMonth, monthlyReturn.amendment, sourceValue)
+          .url
+    }
 
     SubmittedReturnsRowViewModel(
       returnPeriodEnd = periodEndText,
       returnType = returnType,
       dateSubmitted = dateSubmittedText,
       monthlyReturn = LinkViewModel(
-        url = controllers.history.routes.PrintSubmissionDetailsController
-          .onPageLoad(
-            monthlyReturn.taxYear,
-            monthlyReturn.taxMonth,
-            monthlyReturn.amendment,
-            source.queryValue
-          )
-          .url,
+        url = monthlyReturnUrl,
         hiddenText = periodEndText
       ),
-      submissionReceipt =
-        buildSubmissionReceipt(submissionOpt, periodEndText, monthlyReturn.taxYear, monthlyReturn.taxMonth),
+      submissionReceipt = buildSubmissionReceipt(
+        submissionOpt,
+        periodEndText,
+        monthlyReturn.taxYear,
+        monthlyReturn.taxMonth,
+        scopedInstanceId
+      ),
       status = buildStatus(monthlyReturn, submissionOpt, amendUrl, instanceId)
     )
   }
@@ -268,14 +304,21 @@ class SubmittedReturnsService @Inject() (
     submissionOpt: Option[SubmittedSubmissionData],
     periodEndText: String,
     taxYear: Int,
-    taxMonth: Int
+    taxMonth: Int,
+    scopedInstanceId: Option[String]
   ): StatusViewModel =
     if (isSubmissionReceiptAvailable(submissionOpt)) {
 
       StatusViewModel.Link(
         link = LinkViewModel(
-          url =
-            s"/construction-industry-scheme/management/monthly-return/confirmation-history?taxYear=$taxYear&taxMonth=$taxMonth&amendment=N",
+          url = scopedInstanceId match {
+            case Some(instanceId) =>
+              controllers.history.routes.SubmittedReturnsController
+                .viewSubmissionReceiptForInstance(instanceId, taxYear, taxMonth, "N")
+                .url
+            case None             =>
+              s"/construction-industry-scheme/management/monthly-return/confirmation-history?taxYear=$taxYear&taxMonth=$taxMonth&amendment=N"
+          },
           hiddenText = periodEndText
         ),
         textKey = "site.view",
@@ -380,13 +423,23 @@ class SubmittedReturnsService @Inject() (
         StatusViewModel.Text("")
     }
 
-  private def buildAmendUrl(monthlyReturn: SubmittedMonthlyReturnData): String =
-    controllers.history.routes.SubmittedReturnsController
-      .startAmendment(
-        taxYear = monthlyReturn.taxYear,
-        taxMonth = monthlyReturn.taxMonth
-      )
-      .url
+  private def buildAmendUrl(
+    monthlyReturn: SubmittedMonthlyReturnData,
+    scopedInstanceId: Option[String]
+  ): String =
+    scopedInstanceId match {
+      case Some(instanceId) =>
+        controllers.history.routes.SubmittedReturnsController
+          .startAmendmentForInstance(instanceId, monthlyReturn.taxYear, monthlyReturn.taxMonth)
+          .url
+      case None             =>
+        controllers.history.routes.SubmittedReturnsController
+          .startAmendment(
+            taxYear = monthlyReturn.taxYear,
+            taxMonth = monthlyReturn.taxMonth
+          )
+          .url
+    }
 
   private def isSuperseded(monthlyReturn: SubmittedMonthlyReturnData): Boolean =
     monthlyReturn.supersededBy.exists(_ > 0)
@@ -456,7 +509,7 @@ class SubmittedReturnsService @Inject() (
         messagesApi("submissionConfirmation.submittedOn.value", time, date)(lang)
       }
 
-    val items = response.monthlyReturnItems.map { item =>
+    val items = Utils.sortByName(response.monthlyReturnItems.map { item =>
       SubcontractorPayment(
         name = item.subcontractorName.getOrElse(""),
         verificationNumber = item.verificationNumber.getOrElse(""),
@@ -464,7 +517,7 @@ class SubmittedReturnsService @Inject() (
         costOfMaterials = Utils.formatCurrency(Utils.toBigDecimal(item.costOfMaterials)),
         taxDeducted = Utils.formatCurrency(Utils.toBigDecimal(item.totalDeducted))
       )
-    }
+    })(_.name)
 
     SubmissionReceiptViewModel(
       contractorName = scheme.flatMap(_.name).getOrElse(""),

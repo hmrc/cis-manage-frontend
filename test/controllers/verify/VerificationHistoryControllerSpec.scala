@@ -16,7 +16,7 @@
 
 package controllers.verify
 
-import base.UnitSpec
+import base.{MockCisControllerComponents, UnitSpec}
 import models.verify.VerificationTaxYearSelection.{AllTaxYears, TaxYear}
 import models.verify.{VerificationHistoryData, VerificationRequestData, VerificationTaxYearSelection}
 import org.mockito.ArgumentMatchers.{any, eq as eqTo}
@@ -220,6 +220,56 @@ class VerificationHistoryControllerSpec extends UnitSpec {
           .buildSingleYearViewModel(eqTo(verificationHistoryData), eqTo(givenTaxYear.startYear), eqTo(cisId))(any)
         verifyNoMoreInteractions(mockVerificationService, mockVerificationHistoryService)
       }
+    }
+
+    "onPageLoadForInstance must use the URL instanceId for Organisation tabs" in new Setup {
+      mockControllerComponents.setUserAnswers(Some(userAnswersWithCisId))
+      mockVerificationServiceReturnsData()
+      when(mockVerificationHistoryService.buildSingleYearViewModelForInstance(any, any, any)(any[Lang]()))
+        .thenReturn(Some(viewModel))
+
+      val first  = controllerUnderTest
+        .onPageLoadForInstance(TaxYear(2026).toPath, cisId)(FakeRequest())
+      val second =
+        controllerUnderTest.onPageLoadForInstance(TaxYear(2026).toPath, cisId)(FakeRequest())
+
+      status(first) mustBe OK
+      status(second) mustBe OK
+      mockVerify(mockVerificationService, org.mockito.Mockito.times(2)).getSubmittedVerifications(eqTo(cisId))(any)
+      mockVerify(mockVerificationHistoryService, org.mockito.Mockito.times(2))
+        .buildSingleYearViewModelForInstance(eqTo(verificationHistoryData), eqTo(2026), eqTo(cisId))(any)
+    }
+
+    "onPageLoadForInstance must use the URL instanceId for each Agent tab" in new Setup {
+      val otherCisId      = "90064"
+      val agentComponents = new MockCisControllerComponents(isAgent = true)
+      agentComponents.setUserAnswers(Some(userAnswersWithCisId))
+
+      val agentController = new VerificationHistoryController(
+        agentComponents,
+        stubHistoryView,
+        stubNoHistoryView,
+        stubNotFoundView,
+        mockVerificationHistoryService,
+        mockVerificationService
+      )
+      mockVerificationServiceReturnsData()
+      when(mockVerificationHistoryService.buildSingleYearViewModelForInstance(any, any, any)(any[Lang]()))
+        .thenReturn(Some(viewModel))
+
+      val first  = agentController
+        .onPageLoadForInstance(TaxYear(2026).toPath, cisId)(FakeRequest())
+      val second = agentController
+        .onPageLoadForInstance(TaxYear(2026).toPath, otherCisId)(FakeRequest())
+
+      status(first) mustBe OK
+      status(second) mustBe OK
+      mockVerify(mockVerificationService).getSubmittedVerifications(eqTo(cisId))(any)
+      mockVerify(mockVerificationService).getSubmittedVerifications(eqTo(otherCisId))(any)
+      mockVerify(mockVerificationHistoryService)
+        .buildSingleYearViewModelForInstance(eqTo(verificationHistoryData), eqTo(2026), eqTo(cisId))(any)
+      mockVerify(mockVerificationHistoryService)
+        .buildSingleYearViewModelForInstance(eqTo(verificationHistoryData), eqTo(2026), eqTo(otherCisId))(any)
     }
   }
 }

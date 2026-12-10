@@ -68,7 +68,7 @@ class UnsuccessfulAutomaticSubcontractorUpdateController @Inject() (
       andThen getData
       andThen requireData
       andThen schemeAuthorisationGuard.validateCachedInstanceId(instanceId)) { implicit request =>
-      Redirect(appConfig.contractorDetailsManagementUrl)
+      Redirect(appConfig.contractorDetailsManagementUrl(instanceId))
     }
 
 }

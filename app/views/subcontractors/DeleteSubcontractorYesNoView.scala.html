@@ -26,11 +26,20 @@
     govukButton: GovukButton
 )
 
-@(verificationNumber: Long, subcontractorName: String, form: Form[_], mode: Mode)(implicit request: Request[_], messages: Messages)
+@(verificationNumber: Long, subcontractorName: String, form: Form[_], mode: Mode, instanceId: Option[String] = None)(implicit request: Request[_], messages: Messages)
+
+@submitCall = @{
+    instanceId match {
+        case Some(id) =>
+            controllers.subcontractors.routes.DeleteSubcontractorYesNoController.onSubmitForInstance(id, verificationNumber)
+        case None =>
+            controllers.subcontractors.routes.DeleteSubcontractorYesNoController.onSubmit(verificationNumber)
+    }
+}
 
 @layout(pageTitle = title(form, messages("subcontractors.deleteSubcontractorYesNo.title"))) {
 
-    @formHelper(action = controllers.subcontractors.routes.DeleteSubcontractorYesNoController.onSubmit(verificationNumber), Symbol("autoComplete") -> "off") {
+    @formHelper(action = submitCall, Symbol("autoComplete") -> "off") {
 
         @if(form.errors.nonEmpty) {
             @govukErrorSummary(ErrorSummaryViewModel(form, errorLinkOverrides = Map("value" -> "value_0")))

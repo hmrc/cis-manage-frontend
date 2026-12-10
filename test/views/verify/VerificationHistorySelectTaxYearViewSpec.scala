@@ -71,6 +71,14 @@ class VerificationHistorySelectTaxYearViewSpec extends SpecBase {
       )
     }
 
+    "must preserve the CisId in the form action for an instance-scoped journey" in new Setup {
+      val instanceId = "90064"
+      val doc        = Jsoup.parse(view(form, taxYears, Some(instanceId)).toString)
+
+      doc.select("form").attr("action") mustBe
+        controllers.verify.routes.VerificationHistorySelectTaxYearController.onSubmitForInstance(instanceId).url
+    }
+
     "must show error summary when form has errors" in new Setup {
 
       val errorForm = form.bind(Map("value" -> ""))

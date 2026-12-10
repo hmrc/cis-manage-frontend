@@ -175,7 +175,7 @@ class PrepopServiceSpec extends AnyWordSpec with Matchers with MockitoSugar with
     val service       = new PrepopService(mockConnector)
 
     val targetCall: Call                    = controllers.routes.ReturnsLandingController.onPageLoad("CIS-123")
-    val manageContractorDetails             = Call(GET, mockAppConfig.contractorDetailsManagementUrl)
+    val manageContractorDetails             = Call(GET, mockAppConfig.contractorDetailsManagementUrl("CIS-123"))
     val checkSubcontractorRecordsCall: Call =
       controllers.routes.CheckSubcontractorRecordsController.onPageLoad("CIS-123", "returnDue")
 
