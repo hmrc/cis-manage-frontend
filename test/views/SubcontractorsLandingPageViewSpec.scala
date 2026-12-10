@@ -30,11 +30,11 @@ class SubcontractorsLandingPageViewSpec extends SpecBase {
   "SubcontractorsLandingPageView" - {
 
     "must render the correct title, heading, paragraphs and links" in new Setup {
-      val cisAccountUrl           = "/manage-example"
-      val viewSubcontractorsUrl   = controllers.subcontractors.routes.GetSubcontractorListController.onPageLoad().url
-      val verifySubcontractorsUrl = app.injector.instanceOf[config.FrontendAppConfig].cisVerifySubcontractorUrl
+      val cisAccountUrl               = "/manage-example"
+      val viewSubcontractorsUrl       = controllers.subcontractors.routes.GetSubcontractorListController.onPageLoad().url
+      val verifySubcontractorsUrl     = app.injector.instanceOf[config.FrontendAppConfig].cisVerifySubcontractorUrl
       val html: HtmlFormat.Appendable = view(cisAccountUrl, viewSubcontractorsUrl, "", verifySubcontractorsUrl)
-      val doc: Document = Jsoup.parse(html.body)
+      val doc: Document               = Jsoup.parse(html.body)
 
       doc.title                                 must include(messages("subcontractorsLandingPage.title"))
       doc.select("h1").text                     must include(messages("subcontractorsLandingPage.heading"))
@@ -53,7 +53,7 @@ class SubcontractorsLandingPageViewSpec extends SpecBase {
       doc.getElementsByClass("govuk-link").text must include(
         messages("subcontractorsLandingPage.viewVerificationHistory")
       )
-      doc.select("p").text must include(messages("subcontractorsLandingPage.viewVerificationHistory.p1"))
+      doc.select("p").text                      must include(messages("subcontractorsLandingPage.viewVerificationHistory.p1"))
       doc.select("a#review-your-verification-history").attr("href") mustEqual
         controllers.verify.routes.VerificationHistorySelectTaxYearController.onPageLoad().url
 
