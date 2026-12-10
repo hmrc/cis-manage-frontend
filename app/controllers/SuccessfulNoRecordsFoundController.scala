@@ -79,6 +79,6 @@ class SuccessfulNoRecordsFoundController @Inject() (
     target match {
       case Returns                 => controllers.routes.ReturnsLandingController.onPageLoad(instanceId)
       case Subcontractor           => controllers.routes.SubcontractorsLandingPageController.onPageLoad(instanceId)
-      case ManageContractorDetails => Call("GET", appConfig.contractorDetailsManagementUrl)
+      case ManageContractorDetails => Call("GET", appConfig.contractorDetailsManagementUrl(instanceId))
     }
 }

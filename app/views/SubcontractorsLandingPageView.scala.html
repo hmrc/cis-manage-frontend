@@ -31,7 +31,7 @@
     ptaCard: PtaCard
 )
 
-@(cisAccountUrl: String, viewSubcontractorsUrl: String, addSubcontractorUrl: String)(implicit request: Request[_], messages: Messages)
+@(cisAccountUrl: String, viewSubcontractorsUrl: String, verificationHistoryUrl: String, addSubcontractorUrl: String)(implicit request: Request[_], messages: Messages)
 
 @sidebar = {
     @aside("contractorLanding.sidebar.title", nav(Seq(
@@ -78,7 +78,8 @@
     @twoColumnGrid(
         ptaCard(
             title = messages("subcontractorsLandingPage.viewVerificationHistory"),
-            link = controllers.verify.routes.VerificationHistorySelectTaxYearController.onPageLoad().url,
+            link = if verificationHistoryUrl.nonEmpty then verificationHistoryUrl
+                   else controllers.verify.routes.VerificationHistorySelectTaxYearController.onPageLoad().url,
             content = Html(messages("subcontractorsLandingPage.viewVerificationHistory.p1")),
             id = Some("review-your-verification-history")
         ),

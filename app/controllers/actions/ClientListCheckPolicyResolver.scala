@@ -43,15 +43,26 @@ class ClientListCheckPolicyResolver @Inject() extends Logging {
       "controllers.history.SubmittedReturnsChooseTaxYearController"           -> "onPageLoadForInstance",
       "controllers.history.PrintSubmissionDetailsController"                  -> "onPageLoadForInstance",
       "controllers.history.NoReturnsSubmittedController"                      -> "onPageLoadForInstance",
-      "controllers.verify.VerificationHistoryController"                      -> "onPageLoadSingleYear",
-      "controllers.verify.VerificationHistoryController"                      -> "onPageLoadAllYears",
+      "controllers.history.IncompleteReturnsController"                       -> "onPageLoadForInstance",
+      "controllers.history.IncompleteReturnsController"                       -> "onDeleteRedirectForInstance",
+      "controllers.history.IncompleteReturnsController"                       -> "onContinueRedirectForInstance",
+      "controllers.history.NoIncompleteReturnsController"                     -> "onPageLoadForInstance",
+      "controllers.delete.DeleteMonthlyReturnController"                      -> "onPageLoadForInstance",
+      "controllers.delete.DeleteNilMonthlyReturnController"                   -> "onPageLoadForInstance",
+      "controllers.delete.DeleteAmendedMonthlyReturnController"               -> "onPageLoadForInstance",
+      "controllers.delete.DeleteAmendedNilMonthlyReturnController"            -> "onPageLoadForInstance",
+      "controllers.verify.VerificationHistoryController"                      -> "onPageLoadForInstance",
+      "controllers.verify.VerificationHistorySelectTaxYearController"         -> "onPageLoadForInstance",
+      "controllers.verify.VerificationRequestController"                      -> "onPageLoadForInstance",
+      "controllers.verify.SubcontractorSubmissionReceiptController"           -> "onPageLoadForInstance",
       "controllers.subcontractors.GetSubcontractorListController"             -> "onPageLoadForInstance",
       "controllers.subcontractors.SubcontractorsListController"               -> "onPageLoadForInstance",
       "controllers.subcontractors.NoSubcontractorsExistController"            -> "onPageLoadForInstance",
       "controllers.subcontractors.GetSubcontractorForDeleteController"        -> "onPageLoadForInstance",
       "controllers.subcontractors.DeleteSubcontractorYesNoController"         -> "onPageLoadForInstance",
       "controllers.subcontractors.CannotDeleteSubcontractorController"        -> "onPageLoadForInstance",
-      "controllers.subcontractors.SubcontractorDeletedConfirmationController" -> "onPageLoadForInstance"
+      "controllers.subcontractors.SubcontractorDeletedConfirmationController" ->
+        "onPageLoadForInstance"
     )
 
   private val groupBRoutes: Set[RouteKey] =
@@ -79,6 +90,26 @@ class ClientListCheckPolicyResolver @Inject() extends Logging {
       "controllers.history.SubmittedReturnsChooseTaxYearController"           -> "onPageLoadForInstance",
       "controllers.history.PrintSubmissionDetailsController"                  -> "onPageLoadForInstance",
       "controllers.history.NoReturnsSubmittedController"                      -> "onPageLoadForInstance",
+      "controllers.history.IncompleteReturnsController"                       -> "onPageLoadForInstance",
+      "controllers.history.IncompleteReturnsController"                       -> "onDeleteRedirectForInstance",
+      "controllers.history.IncompleteReturnsController"                       -> "onContinueRedirectForInstance",
+      "controllers.history.NoIncompleteReturnsController"                     -> "onPageLoadForInstance",
+      "controllers.delete.DeleteMonthlyReturnController"                      -> "onPageLoadForInstance",
+      "controllers.delete.DeleteNilMonthlyReturnController"                   -> "onPageLoadForInstance",
+      "controllers.delete.DeleteAmendedMonthlyReturnController"               -> "onPageLoadForInstance",
+      "controllers.delete.DeleteAmendedNilMonthlyReturnController"            -> "onPageLoadForInstance",
+      "controllers.verify.VerificationHistoryController"                      -> "onPageLoadForInstance",
+      "controllers.verify.VerificationHistorySelectTaxYearController"         -> "onPageLoadForInstance",
+      "controllers.verify.VerificationRequestController"                      -> "onPageLoadForInstance",
+      "controllers.verify.SubcontractorSubmissionReceiptController"           -> "onPageLoadForInstance",
+      "controllers.subcontractors.GetSubcontractorListController"             -> "onPageLoadForInstance",
+      "controllers.subcontractors.SubcontractorsListController"               -> "onPageLoadForInstance",
+      "controllers.subcontractors.NoSubcontractorsExistController"            -> "onPageLoadForInstance",
+      "controllers.subcontractors.GetSubcontractorForDeleteController"        -> "onPageLoadForInstance",
+      "controllers.subcontractors.DeleteSubcontractorYesNoController"         -> "onPageLoadForInstance",
+      "controllers.subcontractors.CannotDeleteSubcontractorController"        -> "onPageLoadForInstance",
+      "controllers.subcontractors.SubcontractorDeletedConfirmationController" ->
+        "onPageLoadForInstance",
       "controllers.ReturnsLandingController"                                  -> "onPageLoad",
       "controllers.SubcontractorsLandingPageController"                       -> "onPageLoad",
       "controllers.CheckSubcontractorRecordsController"                       -> "onPageLoad",
@@ -87,14 +118,7 @@ class ClientListCheckPolicyResolver @Inject() extends Logging {
       "controllers.SuccessfulAutomaticSubcontractorUpdateController"          -> "onPageLoad",
       "controllers.SuccessfulNoRecordsFoundController"                        -> "onPageLoad",
       "controllers.UnsuccessfulAutomaticSubcontractorUpdateController"        -> "onPageLoad",
-      "controllers.subcontractors.SubcontractorsListController"               -> "onPageLoad",
-      "controllers.subcontractors.GetSubcontractorListController"             -> "onPageLoadForInstance",
-      "controllers.subcontractors.SubcontractorsListController"               -> "onPageLoadForInstance",
-      "controllers.subcontractors.NoSubcontractorsExistController"            -> "onPageLoadForInstance",
-      "controllers.subcontractors.GetSubcontractorForDeleteController"        -> "onPageLoadForInstance",
-      "controllers.subcontractors.DeleteSubcontractorYesNoController"         -> "onPageLoadForInstance",
-      "controllers.subcontractors.CannotDeleteSubcontractorController"        -> "onPageLoadForInstance",
-      "controllers.subcontractors.SubcontractorDeletedConfirmationController" -> "onPageLoadForInstance"
+      "controllers.subcontractors.SubcontractorsListController"               -> "onPageLoad"
     )
 
   private val exemptControllers: Set[String] =

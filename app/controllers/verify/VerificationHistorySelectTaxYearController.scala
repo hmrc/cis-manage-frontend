@@ -41,47 +41,82 @@ class VerificationHistorySelectTaxYearController @Inject() (
 
   def onPageLoad(): Action[AnyContent] =
     (identify andThen getData andThen requireData andThen requireCisId).async { implicit request =>
-      verificationService
-        .refreshSubmittedVerifications(request.cisId)
-        .map { history =>
-          val taxYears = verificationHistoryService.getSubmittedVerificationTaxYears(history)
+      loadPage(request.cisId, useInstanceRoutes = false)
+    }
 
-          if taxYears.length > 1 then Ok(view(formProvider(taxYears), taxYears))
-          else
-            taxYears.headOption match
-              case Some(year) =>
-                Redirect(
-                  routes.VerificationHistoryController.onPageLoad(
-                    TaxYear(year.startYear).toPath
-                  )
-                )
-              case None       =>
-                Ok(noHistoryView(request.cisId))
-        }
-        .recover { ex =>
-          logger.error(
-            "[VerificationHistorySelectTaxYearController][onPageLoad] - failed to retrieve submitted verifications",
-            ex
-          )
-          Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
-        }
+  def onPageLoadForInstance(instanceId: String): Action[AnyContent] =
+    (identify andThen getData andThen requireData andThen schemeAuthorisationGuard.forInstanceId(instanceId)).async {
+      implicit request =>
+        loadPage(instanceId, useInstanceRoutes = true)
     }
 
   def onSubmit(): Action[AnyContent] =
     (identify andThen getData andThen requireData andThen requireCisId).async { implicit request =>
-      verificationService
-        .getSubmittedVerifications(request.cisId)
-        .map { history =>
-          val years = verificationHistoryService.getSubmittedVerificationTaxYears(history)
-          val form  = formProvider(years)
-
-          form
-            .bindFromRequest()
-            .fold(
-              formWithErrors => BadRequest(view(formWithErrors, years)),
-              selection => Redirect(routes.VerificationHistoryController.onPageLoad(selection.toPath))
-            )
-        }
-        .recover(_ => Redirect(controllers.routes.JourneyRecoveryController.onPageLoad()))
+      submitSelection(request.cisId, useInstanceRoutes = false)
     }
+
+  def onSubmitForInstance(instanceId: String): Action[AnyContent] =
+    (identify andThen getData andThen requireData andThen schemeAuthorisationGuard.forInstanceId(instanceId)).async {
+      implicit request =>
+        submitSelection(instanceId, useInstanceRoutes = true)
+    }
+
+  private def loadPage(instanceId: String, useInstanceRoutes: Boolean)(implicit
+    request: play.api.mvc.Request[AnyContent]
+  ) =
+    verificationService
+      .refreshSubmittedVerifications(instanceId)
+      .map { history =>
+        val taxYears = verificationHistoryService.getSubmittedVerificationTaxYears(history)
+
+        if taxYears.length > 1 then
+          Ok(view(formProvider(taxYears), taxYears, Option.when(useInstanceRoutes)(instanceId)))
+        else
+          taxYears.headOption match
+            case Some(year) =>
+              val selection   = TaxYear(year.startYear).toPath
+              val destination =
+                if useInstanceRoutes then
+                  routes.VerificationHistoryController.onPageLoadForInstance(selection, instanceId)
+                else routes.VerificationHistoryController.onPageLoad(selection)
+              Redirect(destination)
+            case None       =>
+              Ok(noHistoryView(instanceId))
+      }
+      .recover { ex =>
+        logger.error(
+          s"[VerificationHistorySelectTaxYearController][loadPage] - failed to retrieve submitted verifications instanceId=$instanceId",
+          ex
+        )
+        Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
+      }
+
+  private def submitSelection(instanceId: String, useInstanceRoutes: Boolean)(implicit
+    request: play.api.mvc.Request[AnyContent]
+  ) =
+    verificationService
+      .getSubmittedVerifications(instanceId)
+      .map { history =>
+        val years = verificationHistoryService.getSubmittedVerificationTaxYears(history)
+        val form  = formProvider(years)
+
+        form
+          .bindFromRequest()
+          .fold(
+            formWithErrors => BadRequest(view(formWithErrors, years, Option.when(useInstanceRoutes)(instanceId))),
+            selection =>
+              Redirect(
+                if useInstanceRoutes then
+                  routes.VerificationHistoryController.onPageLoadForInstance(selection.toPath, instanceId)
+                else routes.VerificationHistoryController.onPageLoad(selection.toPath)
+              )
+          )
+      }
+      .recover { ex =>
+        logger.error(
+          s"[VerificationHistorySelectTaxYearController][submitSelection] - failed to retrieve submitted verifications instanceId=$instanceId",
+          ex
+        )
+        Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
+      }
 }
