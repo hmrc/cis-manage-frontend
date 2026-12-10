@@ -30,11 +30,11 @@ class SubcontractorsLandingPageViewSpec extends SpecBase {
   "SubcontractorsLandingPageView" - {
 
     "must render the correct title, heading, paragraphs and links" in new Setup {
-      val cisAccountUrl              = "/manage-example"
-      val viewSubcontractorsUrl      = controllers.subcontractors.routes.GetSubcontractorListController.onPageLoad().url
-      val addSubcontractorUrl        = app.injector.instanceOf[config.FrontendAppConfig].cisTypeOfSubcontractorUrl
+      val cisAccountUrl               = "/manage-example"
+      val viewSubcontractorsUrl       = controllers.subcontractors.routes.GetSubcontractorListController.onPageLoad().url
+      val addSubcontractorUrl         = app.injector.instanceOf[config.FrontendAppConfig].cisTypeOfSubcontractorUrl
       val html: HtmlFormat.Appendable = view(cisAccountUrl, viewSubcontractorsUrl, "", addSubcontractorUrl)
-      val doc: Document              = Jsoup.parse(html.body)
+      val doc: Document               = Jsoup.parse(html.body)
 
       doc.title                                 must include(messages("subcontractorsLandingPage.title"))
       doc.select("h1").text                     must include(messages("subcontractorsLandingPage.heading"))
