@@ -56,6 +56,17 @@ class SubcontractorsLandingPageController @Inject() (
       val verifySubcontractorsUrl =
         appConfig.cisVerifySubcontractorUrlFor(instanceId)
 
-      Ok(view(cisAccountUrl, viewSubcontractorsUrl, verificationHistoryUrl, verifySubcontractorsUrl))
+      val checkVerificationResultsUrl =
+        appConfig.cisCheckVerificationResultsUrlFor(instanceId)
+
+      Ok(
+        view(
+          cisAccountUrl,
+          viewSubcontractorsUrl,
+          verificationHistoryUrl,
+          verifySubcontractorsUrl,
+          checkVerificationResultsUrl
+        )
+      )
     }
 }

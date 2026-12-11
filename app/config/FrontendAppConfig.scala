@@ -213,4 +213,8 @@ class FrontendAppConfig @Inject() (configuration: Configuration) {
   def cisVerifySubcontractorUrlFor(instanceId: String): String =
     if (multiTabEnabled) s"$cisVerifySubcontractorUrl/$instanceId"
     else cisVerifySubcontractorUrl
+
+  def cisCheckVerificationResultsUrlFor(instanceId: String): String =
+    if (multiTabEnabled) s"$cisCheckVerificationResultsUrl/start/$instanceId"
+    else cisCheckVerificationResultsUrl
 }

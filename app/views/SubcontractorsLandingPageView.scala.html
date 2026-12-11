@@ -31,7 +31,7 @@
     ptaCard: PtaCard
 )
 
-@(cisAccountUrl: String, viewSubcontractorsUrl: String, verificationHistoryUrl: String, verifySubcontractorsUrl: String)(implicit request: Request[_], messages: Messages)
+@(cisAccountUrl: String, viewSubcontractorsUrl: String, verificationHistoryUrl: String, verifySubcontractorsUrl: String, checkVerificationResultsUrl: String)(implicit request: Request[_], messages: Messages)
 @sidebar = {
     @aside("contractorLanding.sidebar.title", nav(Seq(
         "subcontractorsLandingPage.aside.link1" -> config.cisContractorsGuidanceUrl,
@@ -93,7 +93,7 @@
     @oneColumnGrid(
         ptaCard(
             title = messages("subcontractorsLandingPage.checkResults"),
-            link = config.cisCheckVerificationResultsUrl,
+            link = checkVerificationResultsUrl,
             content = Html(messages("subcontractorsLandingPage.checkResults.p1")),
             id = Some("check-results")
         )
