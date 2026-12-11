@@ -70,9 +70,13 @@ class SubcontractorsLandingPageViewSpec extends SpecBase {
         .url
       val verificationHistoryUrl      =
         controllers.verify.routes.VerificationHistorySelectTaxYearController.onPageLoadForInstance(instanceId).url
-      val html: HtmlFormat.Appendable = view(cisAccountUrl, viewSubcontractorsUrl, verificationHistoryUrl)
+      val addSubcontractorUrl         =
+        s"http://localhost:6998/construction-industry-scheme/subcontractor/add/type-of-subcontractor/start/$instanceId"
+      val html: HtmlFormat.Appendable =
+        view(cisAccountUrl, viewSubcontractorsUrl, verificationHistoryUrl, addSubcontractorUrl)
       val doc: Document               = Jsoup.parse(html.body)
 
+      doc.select("a#add-new-subcontractor").attr("href") mustEqual addSubcontractorUrl
       doc.select("a#view-your-subcontractors").attr("href") mustEqual viewSubcontractorsUrl
       doc.select("a#review-your-verification-history").attr("href") mustEqual verificationHistoryUrl
     }
