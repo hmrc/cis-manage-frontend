@@ -225,8 +225,8 @@ class ManageService @Inject() (
       } else {
         Some(
           (
-            appConfig.fileStandardReturnUrl,
-            appConfig.fileNilReturnUrl,
+            appConfig.fileStandardReturnUrl(instanceId),
+            appConfig.fileNilReturnUrl(instanceId),
             controllers.contractor.routes.ContractorLandingController.onPageLoad().url
           )
         )
