@@ -41,7 +41,7 @@ class SubcontractorsLandingPageControllerSpec extends UnitSpec {
     .thenReturn(cisAccountUrl)
 
   when(
-    stubView.apply(eqTo(cisAccountUrl), any[String], any[String])(
+    stubView.apply(eqTo(cisAccountUrl), any[String], any[String], any[String])(
       any[Request[_]],
       any[Messages]
     )
@@ -54,6 +54,9 @@ class SubcontractorsLandingPageControllerSpec extends UnitSpec {
 
     "must return OK and the correct view for a GET" in {
       when(appConfig.multiTabEnabled).thenReturn(false)
+      when(appConfig.addSubcontractorUrl(eqTo(cisId))).thenReturn(
+        "http://localhost:6998/construction-industry-scheme/subcontractor"
+      )
 
       val userAnswers = emptyUserAnswers
         .set(CisIdPage, cisId)
@@ -70,7 +73,8 @@ class SubcontractorsLandingPageControllerSpec extends UnitSpec {
       verify(stubView).apply(
         eqTo(cisAccountUrl),
         eqTo(controllers.subcontractors.routes.GetSubcontractorListController.onPageLoad().url),
-        eqTo(controllers.verify.routes.VerificationHistorySelectTaxYearController.onPageLoad().url)
+        eqTo(controllers.verify.routes.VerificationHistorySelectTaxYearController.onPageLoad().url),
+        eqTo("http://localhost:6998/construction-industry-scheme/subcontractor")
       )(
         any[Request[_]],
         any[Messages]
@@ -78,7 +82,10 @@ class SubcontractorsLandingPageControllerSpec extends UnitSpec {
     }
 
     "must use the scoped view subcontractors URL when multi-tab is enabled" in {
+      val addUrl =
+        s"http://localhost:6998/construction-industry-scheme/subcontractor/add/type-of-subcontractor/start/$cisId"
       when(appConfig.multiTabEnabled).thenReturn(true)
+      when(appConfig.addSubcontractorUrl(eqTo(cisId))).thenReturn(addUrl)
 
       val userAnswers = emptyUserAnswers
         .set(CisIdPage, cisId)
@@ -95,7 +102,8 @@ class SubcontractorsLandingPageControllerSpec extends UnitSpec {
       verify(stubView).apply(
         eqTo(cisAccountUrl),
         eqTo(controllers.subcontractors.routes.GetSubcontractorListController.onPageLoadForInstance(cisId).url),
-        eqTo(controllers.verify.routes.VerificationHistorySelectTaxYearController.onPageLoadForInstance(cisId).url)
+        eqTo(controllers.verify.routes.VerificationHistorySelectTaxYearController.onPageLoadForInstance(cisId).url),
+        eqTo(addUrl)
       )(
         any[Request[_]],
         any[Messages]

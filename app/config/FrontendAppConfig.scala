@@ -184,8 +184,14 @@ class FrontendAppConfig @Inject() (configuration: Configuration) {
   def cisOrgGenericNoticesUrl(taxOfficeNumber: String, taxOfficeReference: String): String =
     s"$noticeViewerBaseUrl${cisOrgGenericNoticesPath.replace("{taxOfficeNumber}", padTaxOfficeNumber(taxOfficeNumber)).replace("{taxOfficeReference}", taxOfficeReference)}"
 
-  lazy val cisTypeOfSubcontractorUrl: String                    =
+  lazy val cisTypeOfSubcontractorUrl: String        =
     s"$cisContractorFrontendBaseUrl${configuration.get[String]("urls.addSubcontractor")}"
+  private lazy val addSubcontractorStartUrl: String =
+    s"$cisContractorFrontendBaseUrl${configuration.get[String]("urls.addSubcontractorStart")}"
+
+  def addSubcontractorUrl(instanceId: String): String           =
+    if (multiTabEnabled) s"$addSubcontractorStartUrl/$instanceId"
+    else cisTypeOfSubcontractorUrl
   lazy val cisVerifySubcontractorUrl: String                    =
     s"$cisContractorFrontendBaseUrl${configuration.get[String]("urls.cisVerifySubcontractor")}"
   lazy val cisCheckVerificationResultsUrl: String               =
