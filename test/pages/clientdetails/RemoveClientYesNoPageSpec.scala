@@ -17,16 +17,52 @@
 package pages.clientdetails
 
 import base.SpecBase
-import play.api.libs.json.JsPath
+import play.api.libs.json.{JsPath, Json}
 
 class RemoveClientYesNoPageSpec extends SpecBase {
-  "SubmittedReturnsChooseTaxYearPage" - {
+
+  "RemoveClientYesNoPage" - {
+
     "have the correct path" in {
-      RemoveClientYesNoPage.path mustBe (JsPath \ "clientdetails" \ "removeClient")
+      RemoveClientYesNoPage("client-123").path mustBe
+        (JsPath \ "clientdetails" \ "removeClientById" \ "client-123")
     }
 
     "have the correct toString" in {
-      RemoveClientYesNoPage.toString mustBe "removeClient"
+      RemoveClientYesNoPage("client-123").toString mustBe "removeClient"
+    }
+
+    "keep answers for separate clients independent" in {
+      val answers = emptyUserAnswers
+        .set(RemoveClientYesNoPage("client-123"), true)
+        .success
+        .value
+        .set(RemoveClientYesNoPage("client-456"), false)
+        .success
+        .value
+
+      answers.get(RemoveClientYesNoPage("client-123")) mustBe Some(true)
+      answers.get(RemoveClientYesNoPage("client-456")) mustBe Some(false)
+    }
+
+    "allow scoped answers to be stored when a legacy confirmation answer exists" in {
+      val legacyAnswers = emptyUserAnswers.copy(
+        data = Json.obj(
+          "clientdetails" -> Json.obj(
+            "removeClient" -> true
+          )
+        )
+      )
+
+      legacyAnswers.get(RemoveClientYesNoPage("client-123")) mustBe None
+
+      val answers = legacyAnswers
+        .set(RemoveClientYesNoPage("client-123"), false)
+        .success
+        .value
+
+      answers.get(RemoveClientYesNoPage("client-123")) mustBe Some(false)
+      (answers.data \ "clientdetails" \ "removeClient").as[Boolean] mustBe true
     }
   }
 }

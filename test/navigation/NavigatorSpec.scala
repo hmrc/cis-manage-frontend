@@ -38,42 +38,75 @@ class NavigatorSpec extends SpecBase {
 
       "RemoveClientYesNoPage" - {
 
+        val uniqueId = "client-123"
+        val page     = RemoveClientYesNoPage(uniqueId)
+
         "must go to ClientRemovedController when answer is true" in {
 
           val ua = emptyUserAnswers
-            .set(RemoveClientYesNoPage, true)
+            .set(page, true)
             .success
             .value
 
-          navigator.nextPage(RemoveClientYesNoPage, NormalMode, ua) mustBe
+          navigator.nextPage(page, NormalMode, ua) mustBe
             controllers.clientdetails.routes.ClientRemovedController.onPageLoad()
         }
 
-        "must go to AgentLandingController when answer is false" in {
+        "must go to the correct AgentLandingController when answer is false regardless of the shared CIS ID" in {
 
           val ua = userAnswersWithCisId
-            .set(RemoveClientYesNoPage, false)
+            .set(page, false)
             .success
             .value
 
-          navigator.nextPage(RemoveClientYesNoPage, NormalMode, ua) mustBe
-            controllers.agent.routes.AgentLandingController.onPageLoad("1")
+          navigator.nextPage(page, NormalMode, ua) mustBe
+            controllers.agent.routes.AgentLandingController.onPageLoad(uniqueId)
         }
 
-        "must go to ClientListSearchController when answer is false" in {
+        "must go to AgentLandingController when answer is false and the shared CIS ID is missing" in {
 
           val ua = emptyUserAnswers
-            .set(RemoveClientYesNoPage, false)
+            .set(page, false)
             .success
             .value
 
-          navigator.nextPage(RemoveClientYesNoPage, NormalMode, ua) mustBe
-            controllers.agent.routes.ClientListSearchController.onPageLoad()
+          navigator.nextPage(page, NormalMode, ua) mustBe
+            controllers.agent.routes.AgentLandingController.onPageLoad(uniqueId)
         }
 
         "must go to JourneyRecoveryController when user answer is missing" in {
 
-          navigator.nextPage(RemoveClientYesNoPage, NormalMode, emptyUserAnswers) mustBe
+          navigator.nextPage(page, NormalMode, emptyUserAnswers) mustBe
+            controllers.routes.JourneyRecoveryController.onPageLoad()
+        }
+
+        "must navigate independently for separate clients" in {
+
+          val otherPage = RemoveClientYesNoPage("client-456")
+
+          val ua = emptyUserAnswers
+            .set(page, false)
+            .success
+            .value
+            .set(otherPage, true)
+            .success
+            .value
+
+          navigator.nextPage(page, NormalMode, ua) mustBe
+            controllers.agent.routes.AgentLandingController.onPageLoad(uniqueId)
+
+          navigator.nextPage(otherPage, NormalMode, ua) mustBe
+            controllers.clientdetails.routes.ClientRemovedController.onPageLoad()
+        }
+
+        "must go to JourneyRecoveryController when only another client's answer exists" in {
+
+          val ua = emptyUserAnswers
+            .set(RemoveClientYesNoPage("client-456"), true)
+            .success
+            .value
+
+          navigator.nextPage(page, NormalMode, ua) mustBe
             controllers.routes.JourneyRecoveryController.onPageLoad()
         }
       }

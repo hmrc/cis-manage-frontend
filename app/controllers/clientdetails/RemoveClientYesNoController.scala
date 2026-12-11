@@ -57,7 +57,7 @@ class RemoveClientYesNoController @Inject() (
 
   def onPageLoad(uniqueId: String, mode: Mode): Action[AnyContent] =
     (identify
-      andThen clientListStatusGuard.groupB(clientListCheckNavigator.removeClient(mode))
+      andThen clientListStatusGuard.groupB(clientListCheckNavigator.removeClient(uniqueId, mode))
       andThen getData
       andThen requireData
       andThen schemeAuthorisationGuard.forInstanceId(uniqueId)).async { implicit request =>
@@ -67,7 +67,7 @@ class RemoveClientYesNoController @Inject() (
             .getClientByEmployerReference(client.taxOfficeNumber, client.taxOfficeRef)
             .map { response =>
               val clientName   = response.schemeName.getOrElse("")
-              val preparedForm = request.userAnswers.get(RemoveClientYesNoPage) match {
+              val preparedForm = request.userAnswers.get(RemoveClientYesNoPage(uniqueId)) match {
                 case None        => form
                 case Some(value) => form.fill(value)
               }
@@ -110,7 +110,8 @@ class RemoveClientYesNoController @Inject() (
                   value => {
                     val result =
                       for {
-                        updatedAnswers            <- Future.fromTry(request.userAnswers.set(RemoveClientYesNoPage, value))
+                        updatedAnswers            <-
+                          Future.fromTry(request.userAnswers.set(RemoveClientYesNoPage(uniqueId), value))
                         updatedAnswersWithClients <-
                           if (value) {
                             for {
@@ -123,7 +124,7 @@ class RemoveClientYesNoController @Inject() (
                           }
                         _                         <- sessionRepository.set(updatedAnswersWithClients)
                       } yield Redirect(
-                        navigator.nextPage(RemoveClientYesNoPage, mode, updatedAnswersWithClients)
+                        navigator.nextPage(RemoveClientYesNoPage(uniqueId), mode, updatedAnswersWithClients)
                       )
 
                     result.recover { case ex =>

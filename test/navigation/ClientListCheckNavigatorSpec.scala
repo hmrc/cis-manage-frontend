@@ -56,10 +56,10 @@ class ClientListCheckNavigatorSpec extends SpecBase {
           mode = Some(Mode.asString(NormalMode))
         )
 
-      navigator.removeClient(NormalMode) mustBe
+      navigator.removeClient("instance-id", NormalMode) mustBe
         controllers.routes.SecurityCheckController.onClientListCheck(
           returnTo = ClientListCheckReturnTarget.RemoveClient.key,
-          instanceId = None,
+          instanceId = Some("instance-id"),
           mode = Some(Mode.asString(NormalMode))
         )
     }

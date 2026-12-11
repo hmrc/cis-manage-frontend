@@ -28,10 +28,12 @@ import pages.clientdetails.{ChangeClientReferencePage, RemoveClientYesNoPage}
 class Navigator @Inject() () extends Logging {
 
   private val normalRoutes: Page => UserAnswers => Call = {
-    case RemoveClientYesNoPage        => userAnswers => navigatorFromRemoveClientYesNoPage(userAnswers)
+    case page: RemoveClientYesNoPage  =>
+      userAnswers => navigatorFromRemoveClientYesNoPage(page, userAnswers)
     case _: ChangeClientReferencePage =>
       _ => controllers.clientdetails.routes.ClientRefUpdateConfirmationController.onPageLoad()
-    case _                            => _ => routes.IndexController.onPageLoad()
+    case _                            =>
+      _ => routes.IndexController.onPageLoad()
   }
 
   private val checkRouteMap: Page => UserAnswers => Call = { case _ =>
@@ -45,14 +47,10 @@ class Navigator @Inject() () extends Logging {
       checkRouteMap(page)(userAnswers)
   }
 
-  private def navigatorFromRemoveClientYesNoPage(userAnswers: UserAnswers): Call =
-    userAnswers.get(RemoveClientYesNoPage) match {
+  private def navigatorFromRemoveClientYesNoPage(page: RemoveClientYesNoPage, userAnswers: UserAnswers): Call =
+    userAnswers.get(page) match {
       case Some(true)  => controllers.clientdetails.routes.ClientRemovedController.onPageLoad()
-      case Some(false) =>
-        userAnswers.get(CisIdPage) match {
-          case Some(cisId) => controllers.agent.routes.AgentLandingController.onPageLoad(cisId)
-          case _           => controllers.agent.routes.ClientListSearchController.onPageLoad()
-        }
+      case Some(false) => controllers.agent.routes.AgentLandingController.onPageLoad(page.uniqueId)
       case _           =>
         logger.error("[Navigator][navigatorFromRemoveClientYesNoPage] - RemoveClientYesNoPage missing")
         controllers.routes.JourneyRecoveryController.onPageLoad()

@@ -53,10 +53,10 @@ class ClientListCheckNavigator @Inject() {
       mode = Some(Mode.asString(mode))
     )
 
-  def removeClient(mode: Mode): Call =
+  def removeClient(uniqueId: String, mode: Mode): Call =
     controllers.routes.SecurityCheckController.onClientListCheck(
       returnTo = ClientListCheckReturnTarget.RemoveClient.key,
-      instanceId = None,
+      instanceId = Some(uniqueId),
       mode = Some(Mode.asString(mode))
     )
 }

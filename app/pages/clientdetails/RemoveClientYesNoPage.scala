@@ -19,9 +19,9 @@ package pages.clientdetails
 import pages.QuestionPage
 import play.api.libs.json.JsPath
 
-case object RemoveClientYesNoPage extends QuestionPage[Boolean] {
+final case class RemoveClientYesNoPage(uniqueId: String) extends QuestionPage[Boolean] {
 
-  override def path: JsPath = JsPath \ "clientdetails" \ toString
+  override def path: JsPath = JsPath \ "clientdetails" \ "removeClientById" \ uniqueId
 
   override def toString: String = "removeClient"
 }

@@ -22,7 +22,6 @@ import models.{Deletable, Mode, UnsubmittedMonthlyReturnsRow}
 import pages.CisIdPage
 import queries.delete.UnsubmittedMonthlyReturnToDeleteQuery
 import repositories.SessionRepository
-import pages.delete.DeleteAmendedNilMonthlyReturnPage
 import play.api.Logging
 import play.api.data.Form
 import play.api.i18n.{I18nSupport, MessagesApi}
@@ -152,13 +151,9 @@ class DeleteAmendedNilMonthlyReturnController @Inject() (
         getDeletableReturn(instanceId, monthlyReturnId)
           .map {
             case Some(record) =>
-              val preparedForm = request.userAnswers.get(DeleteAmendedNilMonthlyReturnPage) match {
-                case None        => form
-                case Some(value) => form.fill(value)
-              }
               Ok(
                 view(
-                  preparedForm,
+                  form,
                   record.monthYear(messagesApi.preferred(request).lang.code),
                   mode,
                   instanceId,

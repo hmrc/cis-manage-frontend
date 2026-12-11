@@ -138,7 +138,7 @@ class RemoveClientYesNoControllerSpec extends SpecBase with MockitoSugar {
       mockClientLookup()
 
       val userAnswers = UserAnswers(userAnswersId)
-        .set(RemoveClientYesNoPage, true)
+        .set(RemoveClientYesNoPage(uniqueId), true)
         .success
         .value
         .set(AgentClientsPage, client)
@@ -198,7 +198,7 @@ class RemoveClientYesNoControllerSpec extends SpecBase with MockitoSugar {
       )
 
       val userAnswers = UserAnswers(userAnswersId)
-        .set(RemoveClientYesNoPage, true)
+        .set(RemoveClientYesNoPage(uniqueId), true)
         .success
         .value
         .set(AgentClientsPage, client)
