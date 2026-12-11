@@ -706,8 +706,8 @@ class ManageServiceSpec extends AnyWordSpec with ScalaFutures with Matchers {
     "return Some(context) for org when ContractorNamePage exists" in {
       val (service, connector, sessionRepo) = newService()
 
-      when(appConfig.fileStandardReturnUrl).thenReturn("/standard-org")
-      when(appConfig.fileNilReturnUrl).thenReturn("/nil-org")
+      when(appConfig.fileStandardReturnUrl("CIS-123")).thenReturn("/standard-org")
+      when(appConfig.fileNilReturnUrl("CIS-123")).thenReturn("/nil-org")
 
       val ua = UserAnswers("test-user").set(ContractorNamePage, "Org Ltd").get
 
