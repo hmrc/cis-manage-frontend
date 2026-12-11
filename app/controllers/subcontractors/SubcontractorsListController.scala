@@ -21,6 +21,7 @@ import controllers.actions.*
 import forms.subcontractors.SubcontractorsListFormProvider
 import models.response.GetSubcontractor
 import models.{Mode, UserAnswers}
+import pages.CisIdPage
 import pages.subcontractors.SubcontractorListPage
 import play.api.data.Form
 import play.api.i18n.{I18nSupport, Lang, MessagesApi}
@@ -117,6 +118,12 @@ class SubcontractorsListController @Inject() (
       .flatMap(formatter => Try(LocalDate.parse(value.trim, formatter)).toOption)
       .headOption
       .getOrElse(LocalDate.MIN)
+
+  private def listIsForThisClient(userAnswers: UserAnswers, instanceId: String): Boolean =
+    userAnswers.get(SubcontractorListPage).isDefined && userAnswers.get(CisIdPage).forall(_ == instanceId)
+
+  private def retrieveList(instanceId: String): Result =
+    Redirect(routes.GetSubcontractorListController.onPageLoadForInstance(instanceId))
 
   private def rowsFromUserAnswers(
     userAnswers: UserAnswers,
@@ -549,25 +556,23 @@ class SubcontractorsListController @Inject() (
       andThen schemeAuthorisationGuard.forInstanceId(instanceId)) { implicit request =>
       implicit val lang: Lang = messagesApi.preferred(request).lang
 
-      rowsFromUserAnswers(request.userAnswers, instanceId, useScopedRoutes = false) match {
-        case Some(allRows) if allRows.nonEmpty =>
-          renderPage(
-            allRows,
-            instanceId,
-            mode,
-            page,
-            getListFilters(request),
-            useScopedRoutes = false
-          )
+      if (!listIsForThisClient(request.userAnswers, instanceId)) {
+        retrieveList(instanceId)
+      } else {
+        rowsFromUserAnswers(request.userAnswers, instanceId, useScopedRoutes = false) match {
+          case Some(allRows) if allRows.nonEmpty =>
+            renderPage(
+              allRows,
+              instanceId,
+              mode,
+              page,
+              getListFilters(request),
+              useScopedRoutes = false
+            )
 
-        case Some(_) =>
-          Redirect(routes.NoSubcontractorsExistController.onPageLoad())
-
-        case None =>
-          logger.error("[SubcontractorsListController][onPageLoad] - SubcontractorListPage missing from userAnswers")
-          Redirect(
-            controllers.routes.JourneyRecoveryController.onPageLoad()
-          )
+          case _ =>
+            Redirect(routes.NoSubcontractorsExistController.onPageLoad())
+        }
       }
     }
 
@@ -578,43 +583,44 @@ class SubcontractorsListController @Inject() (
   ): Action[AnyContent] =
     (identify andThen getData andThen requireData) { implicit request =>
       implicit val lang: Lang = messagesApi.preferred(request).lang
-      rowsFromUserAnswers(request.userAnswers, instanceId, useScopedRoutes = false) match {
-        case Some(allRows) =>
-          val formData =
-            request.body.asFormUrlEncoded.getOrElse(Map.empty)
+      if (!listIsForThisClient(request.userAnswers, instanceId)) {
+        retrieveList(instanceId)
+      } else {
+        rowsFromUserAnswers(request.userAnswers, instanceId, useScopedRoutes = false) match {
+          case Some(allRows) =>
+            val formData =
+              request.body.asFormUrlEncoded.getOrElse(Map.empty)
 
-          val filters =
-            getFormFilters(formData)
+            val filters =
+              getFormFilters(formData)
 
-          form
-            .bindFromRequest()(request)
-            .fold(
-              formWithErrors =>
-                renderInvalidForm(
-                  formWithErrors,
-                  allRows,
-                  instanceId,
-                  mode,
-                  page,
-                  filters,
-                  useScopedRoutes = false
-                ),
-              searchTerm =>
-                redirectToFilteredList(
-                  instanceId,
-                  mode,
-                  getTargetPage(formData),
-                  searchTerm,
-                  filters,
-                  useScopedRoutes = false
-                )
-            )
+            form
+              .bindFromRequest()(request)
+              .fold(
+                formWithErrors =>
+                  renderInvalidForm(
+                    formWithErrors,
+                    allRows,
+                    instanceId,
+                    mode,
+                    page,
+                    filters,
+                    useScopedRoutes = false
+                  ),
+                searchTerm =>
+                  redirectToFilteredList(
+                    instanceId,
+                    mode,
+                    getTargetPage(formData),
+                    searchTerm,
+                    filters,
+                    useScopedRoutes = false
+                  )
+              )
 
-        case None =>
-          logger.error("[SubcontractorsListController][onSubmit] - SubcontractorListPage missing from userAnswers")
-          Redirect(
-            controllers.routes.JourneyRecoveryController.onPageLoad()
-          )
+          case None =>
+            retrieveList(instanceId)
+        }
       }
     }
 
