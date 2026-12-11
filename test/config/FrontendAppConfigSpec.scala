@@ -212,6 +212,18 @@ class FrontendAppConfigSpec extends SpecBase {
         "http://localhost:6998/construction-industry-scheme/subcontractor"
     }
 
+    "must keep the legacy add URL when multi-tab is disabled" in {
+      val appConfig = configWithMultiTab(false)
+      appConfig.addSubcontractorUrl("CIS-123") mustBe
+        "http://localhost:6998/construction-industry-scheme/subcontractor"
+    }
+
+    "must build the per-client add start URL when multi-tab is enabled" in {
+      val appConfig = configWithMultiTab(true)
+      appConfig.addSubcontractorUrl("CIS-123") mustBe
+        "http://localhost:6998/construction-industry-scheme/subcontractor/add/type-of-subcontractor/start/CIS-123"
+    }
+
     "must contain the verify subcontractor URL" in new Setup {
       appConfig.cisVerifySubcontractorUrl mustBe
         "http://localhost:6998/construction-industry-scheme/final-validations/verify-subcontractors"

@@ -42,7 +42,9 @@ class SuccessfulNoRecordsFoundViewSpec extends SpecBase {
       doc.getElementsByClass("govuk-link").text   must include(messages("successfulNoRecordsFound.p2.link"))
       doc
         .select(s"a:contains(${messages("successfulNoRecordsFound.p2.link")})")
-        .attr("href") mustEqual app.injector.instanceOf[config.FrontendAppConfig].cisTypeOfSubcontractorUrl
+        .attr("href") mustEqual app.injector
+        .instanceOf[config.FrontendAppConfig]
+        .addSubcontractorUrl(instanceId)
       doc.getElementsByClass("govuk-button").text must include(messages("site.continue"))
     }
   }
