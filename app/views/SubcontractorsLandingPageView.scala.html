@@ -34,8 +34,10 @@
 @(
     cisAccountUrl: String,
     viewSubcontractorsUrl: String,
-    verificationHistoryUrl: String = "",
-    addSubcontractorUrl: String = config.cisTypeOfSubcontractorUrl
+    verificationHistoryUrl: String,
+    addSubcontractorUrl: String,
+    verifySubcontractorsUrl: String,
+    checkVerificationResultsUrl: String
 )(implicit request: Request[_], messages: Messages)
 
 @sidebar = {
@@ -90,7 +92,7 @@
         ),
         ptaCard(
             title = messages("subcontractorsLandingPage.verifySubcontractors"),
-            link = config.cisVerifySubcontractorUrl,
+            link = verifySubcontractorsUrl,
             content = Html(messages("subcontractorsLandingPage.verifySubcontractors.p1")),
             id = Some("verify-subcontractors")
         )
@@ -99,7 +101,7 @@
     @oneColumnGrid(
         ptaCard(
             title = messages("subcontractorsLandingPage.checkResults"),
-            link = config.cisCheckVerificationResultsUrl,
+            link = checkVerificationResultsUrl,
             content = Html(messages("subcontractorsLandingPage.checkResults.p1")),
             id = Some("check-results")
         )
