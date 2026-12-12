@@ -359,7 +359,11 @@ class ManageService @Inject() (
                 .onDeleteRedirect(row.monthlyReturnId)
                 .url
             } else {
-              controllers.routes.JourneyRecoveryController.onPageLoad().url
+              controllers.routes.JourneyRecoveryController
+                .onPageLoad(
+                  instanceId = Option.when(instanceScoped)(instanceId)
+                )
+                .url
             },
             hiddenTextKey = Some("incompleteReturns.action.delete.hidden")
           )

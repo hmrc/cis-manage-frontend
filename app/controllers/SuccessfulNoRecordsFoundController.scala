@@ -58,7 +58,7 @@ class SuccessfulNoRecordsFoundController @Inject() (
           logger.error(
             s"[SuccessfulNoRecordsFoundController][onPageLoad] - prepop not successful for instanceId=$instanceId"
           )
-          Redirect(routes.JourneyRecoveryController.onPageLoad())
+          Redirect(routes.JourneyRecoveryController.onPageLoad(instanceId = Some(instanceId)))
         case _                                                     =>
           Ok(view(instanceId, targetKey))
       }

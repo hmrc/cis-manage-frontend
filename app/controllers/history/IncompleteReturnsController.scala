@@ -103,7 +103,7 @@ class IncompleteReturnsController @Inject() (
             logger.error(
               s"[IncompleteReturnsController][onDeleteRedirectForInstance] - Record is non-deletable for monthlyReturnId=$monthlyReturnId"
             )
-            Future.successful(Redirect(routes.JourneyRecoveryController.onPageLoad()))
+            Future.successful(Redirect(routes.JourneyRecoveryController.onPageLoad(instanceId = Some(instanceId))))
         }
       }
 
@@ -143,7 +143,7 @@ class IncompleteReturnsController @Inject() (
               .warn(
                 s"[IncompleteReturnsController] Record is non-editable for monthlyReturnId=$monthlyReturnId"
               )
-            Future.successful(Redirect(routes.JourneyRecoveryController.onPageLoad()))
+            Future.successful(Redirect(routes.JourneyRecoveryController.onPageLoad(instanceId = Some(instanceId))))
         }
       }
 
@@ -218,6 +218,6 @@ class IncompleteReturnsController @Inject() (
         logger.error(
           s"[IncompleteReturnsController] No scoped delete route mapping for monthlyReturnId=${record.monthlyReturnId}"
         )
-        controllers.routes.JourneyRecoveryController.onPageLoad()
+        controllers.routes.JourneyRecoveryController.onPageLoad(instanceId = Some(instanceId))
     }
 }

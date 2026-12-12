@@ -18,7 +18,8 @@ package controllers
 
 import config.FrontendAppConfig
 import controllers.actions.IdentifierAction
-import pages.CisIdPage
+import models.UserAnswers
+import pages.{AgentClientsPage, CisIdPage}
 import play.api.Logging
 import play.api.i18n.I18nSupport
 import play.api.mvc.{Action, AnyContent, MessagesControllerComponents}
@@ -42,22 +43,17 @@ class JourneyRecoveryController @Inject() (
     with I18nSupport
     with Logging {
 
-  def onPageLoad(continueUrl: Option[RedirectUrl] = None): Action[AnyContent] = identify.async { implicit request =>
+  def onPageLoad(
+    continueUrl: Option[RedirectUrl] = None,
+    instanceId: Option[String] = None
+  ): Action[AnyContent] = identify.async { implicit request =>
     sessionRepository
       .get(request.userId)
       .recover { case _ => None }
       .map { maybeAnswers =>
 
         val cisAccountUrl =
-          if (!request.isAgent) {
-            appConfig.constructionIndustryOrgAccountUrl
-          } else {
-            maybeAnswers
-              .flatMap(_.get(CisIdPage))
-              .fold(appConfig.constructionIndustryAgentAccountUrl)(cisId =>
-                s"${appConfig.constructionIndustryAgentAccountUrl}$cisId"
-              )
-          }
+          resolveCisAccountUrl(request.isAgent, maybeAnswers, instanceId)
 
         val safeUrl: Option[String] = continueUrl.flatMap { unsafeUrl =>
           unsafeUrl.getEither(OnlyRelative) match {
@@ -74,4 +70,38 @@ class JourneyRecoveryController @Inject() (
           .getOrElse(Ok(startAgainView(cisAccountUrl)))
       }
   }
+
+  private def resolveCisAccountUrl(
+    isAgent: Boolean,
+    maybeAnswers: Option[UserAnswers],
+    instanceId: Option[String]
+  ): String =
+    if (!isAgent) {
+      appConfig.constructionIndustryOrgAccountUrl
+    } else {
+      maybeAnswers match {
+        case None =>
+          routes.IntroductionController.onPageLoad().url
+
+        case Some(userAnswers) =>
+          instanceId match {
+            case Some(id)                          =>
+              AgentClientsPage.findClient(userAnswers, id) match {
+                case Some(_) =>
+                  controllers.agent.routes.AgentLandingController.onPageLoad(id).url
+                case None    =>
+                  controllers.agent.routes.ClientListSearchController.onPageLoad().url
+              }
+            case None if appConfig.multiTabEnabled =>
+              controllers.agent.routes.ClientListSearchController.onPageLoad().url
+            case None                              =>
+              userAnswers
+                .get(CisIdPage)
+                .filter(_.trim.nonEmpty)
+                .fold(
+                  controllers.agent.routes.ClientListSearchController.onPageLoad().url
+                )(cisId => s"${appConfig.constructionIndustryAgentAccountUrl}$cisId")
+          }
+      }
+    }
 }

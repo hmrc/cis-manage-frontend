@@ -88,7 +88,11 @@ class VerificationHistorySelectTaxYearController @Inject() (
           s"[VerificationHistorySelectTaxYearController][loadPage] - failed to retrieve submitted verifications instanceId=$instanceId",
           ex
         )
-        Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
+        Redirect(
+          controllers.routes.JourneyRecoveryController.onPageLoad(
+            instanceId = Option.when(useInstanceRoutes)(instanceId)
+          )
+        )
       }
 
   private def submitSelection(instanceId: String, useInstanceRoutes: Boolean)(implicit
@@ -117,6 +121,10 @@ class VerificationHistorySelectTaxYearController @Inject() (
           s"[VerificationHistorySelectTaxYearController][submitSelection] - failed to retrieve submitted verifications instanceId=$instanceId",
           ex
         )
-        Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
+        Redirect(
+          controllers.routes.JourneyRecoveryController.onPageLoad(
+            instanceId = Option.when(useInstanceRoutes)(instanceId)
+          )
+        )
       }
 }

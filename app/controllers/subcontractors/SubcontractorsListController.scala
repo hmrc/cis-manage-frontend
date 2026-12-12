@@ -654,7 +654,7 @@ class SubcontractorsListController @Inject() (
           logger.error(
             s"[SubcontractorsListController][onPageLoadForInstance] - SubcontractorListPage missing from userAnswers for instanceId $instanceId"
           )
-          Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
+          Redirect(controllers.routes.JourneyRecoveryController.onPageLoad(instanceId = Some(instanceId)))
       }
     }
 
@@ -710,7 +710,7 @@ class SubcontractorsListController @Inject() (
             s"[SubcontractorsListController][onSubmitForInstance] - SubcontractorListPage missing from userAnswers for instanceId $instanceId"
           )
           Redirect(
-            controllers.routes.JourneyRecoveryController.onPageLoad()
+            controllers.routes.JourneyRecoveryController.onPageLoad(instanceId = Some(instanceId))
           )
       }
     }

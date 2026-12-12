@@ -161,14 +161,14 @@ class DeleteAmendedNilMonthlyReturnController @Inject() (
                 )
               )
             case None         =>
-              Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
+              Redirect(controllers.routes.JourneyRecoveryController.onPageLoad(instanceId = Some(instanceId)))
           }
           .recover { case NonFatal(ex) =>
             logger.error(
               s"[DeleteAmendedNilMonthlyReturnController][onPageLoadForInstance] Failed for monthlyReturnId=$monthlyReturnId",
               ex
             )
-            Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
+            Redirect(controllers.routes.JourneyRecoveryController.onPageLoad(instanceId = Some(instanceId)))
           }
       }
 
@@ -197,14 +197,16 @@ class DeleteAmendedNilMonthlyReturnController @Inject() (
                     }
                 )
             case None         =>
-              Future.successful(Redirect(controllers.routes.JourneyRecoveryController.onPageLoad()))
+              Future.successful(
+                Redirect(controllers.routes.JourneyRecoveryController.onPageLoad(instanceId = Some(instanceId)))
+              )
           }
           .recover { case NonFatal(ex) =>
             logger.error(
               s"[DeleteAmendedNilMonthlyReturnController][onSubmitForInstance] Failed to process monthlyReturnId=$monthlyReturnId",
               ex
             )
-            Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
+            Redirect(controllers.routes.JourneyRecoveryController.onPageLoad(instanceId = Some(instanceId)))
           }
       }
 

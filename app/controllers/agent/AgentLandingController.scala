@@ -67,7 +67,9 @@ class AgentLandingController @Inject() (
 
         case None =>
           logger.warn(s"[AgentLandingController][onPageLoad] Missing client in userAnswers for uniqueId=$uniqueId")
-          Future.successful(Redirect(controllers.routes.JourneyRecoveryController.onPageLoad()))
+          Future.successful(
+            Redirect(controllers.routes.JourneyRecoveryController.onPageLoad(instanceId = Some(uniqueId)))
+          )
       }
     }
 
@@ -116,7 +118,7 @@ class AgentLandingController @Inject() (
       )
     )).recover { case NonFatal(ex) =>
       logger.error(s"[AgentLandingController][onPageLoad] Failed for uniqueId=$uniqueId", ex)
-      Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
+      Redirect(controllers.routes.JourneyRecoveryController.onPageLoad(instanceId = Some(uniqueId)))
     }
   }
 

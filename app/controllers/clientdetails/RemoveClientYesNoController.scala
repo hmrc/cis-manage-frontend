@@ -79,7 +79,7 @@ class RemoveClientYesNoController @Inject() (
                 s"[RemoveClientYesNoController][onPageLoad] Failed for uniqueId=$uniqueId",
                 e
               )
-              Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
+              Redirect(controllers.routes.JourneyRecoveryController.onPageLoad(instanceId = Some(uniqueId)))
             }
 
         case None =>
@@ -87,7 +87,7 @@ class RemoveClientYesNoController @Inject() (
             s"[RemoveClientYesNoController][onPageLoad] - no client found in AgentClientsPage for uniqueId=$uniqueId"
           )
           Future.successful(
-            Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
+            Redirect(controllers.routes.JourneyRecoveryController.onPageLoad(instanceId = Some(uniqueId)))
           )
       }
     }
@@ -142,7 +142,7 @@ class RemoveClientYesNoController @Inject() (
                 s"[RemoveClientYesNoController][onSubmit] Failed for uniqueId=$uniqueId",
                 e
               )
-              Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
+              Redirect(controllers.routes.JourneyRecoveryController.onPageLoad(instanceId = Some(uniqueId)))
             }
 
         case None =>
@@ -150,7 +150,7 @@ class RemoveClientYesNoController @Inject() (
             s"[RemoveClientYesNoController][onSubmit] - no client found in AgentClientsPage for uniqueId=$uniqueId"
           )
           Future.successful(
-            Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
+            Redirect(controllers.routes.JourneyRecoveryController.onPageLoad(instanceId = Some(uniqueId)))
           )
       }
     }

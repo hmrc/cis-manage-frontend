@@ -75,7 +75,7 @@ class ManageClientDetailsController @Inject() (
                 s"[ManageClientDetailsController][onPageLoad] Failed for uniqueId=$uniqueId",
                 e
               )
-              Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
+              Redirect(controllers.routes.JourneyRecoveryController.onPageLoad(instanceId = Some(uniqueId)))
             }
 
         case None =>
@@ -83,7 +83,7 @@ class ManageClientDetailsController @Inject() (
             s"[ManageClientDetailsController][onPageLoad] - no client found in AgentClientsPage for uniqueId=$uniqueId"
           )
           Future.successful(
-            Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
+            Redirect(controllers.routes.JourneyRecoveryController.onPageLoad(instanceId = Some(uniqueId)))
           )
       }
     }

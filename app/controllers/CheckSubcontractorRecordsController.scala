@@ -59,7 +59,7 @@ class CheckSubcontractorRecordsController @Inject() (
             logger.error(
               s"[CheckSubcontractorRecordsController][onPageLoad] - prepop unexpectedly successful for instanceId=$instanceId"
             )
-            Redirect(routes.JourneyRecoveryController.onPageLoad())
+            Redirect(routes.JourneyRecoveryController.onPageLoad(instanceId = Some(instanceId)))
           case _                                                             =>
             Ok(view(instanceId, targetKey))
         }

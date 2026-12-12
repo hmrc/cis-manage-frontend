@@ -53,6 +53,6 @@ class Navigator @Inject() () extends Logging {
       case Some(false) => controllers.agent.routes.AgentLandingController.onPageLoad(page.uniqueId)
       case _           =>
         logger.error("[Navigator][navigatorFromRemoveClientYesNoPage] - RemoveClientYesNoPage missing")
-        controllers.routes.JourneyRecoveryController.onPageLoad()
+        controllers.routes.JourneyRecoveryController.onPageLoad(instanceId = Some(page.uniqueId))
     }
 }

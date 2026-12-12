@@ -103,12 +103,14 @@ class GetSubcontractorListController @Inject() (
 
             case Failure(e) =>
               logger.error(s"Failed to store subcontractor list in session for cisId $instanceId", e)
-              Future.successful(Redirect(controllers.routes.JourneyRecoveryController.onPageLoad()))
+              Future.successful(
+                Redirect(controllers.routes.JourneyRecoveryController.onPageLoad(instanceId = Some(instanceId)))
+              )
           }
         }
         .recover { case e =>
           logger.error(s"Failed to retrieve subcontractor list for cisId $instanceId", e)
-          Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
+          Redirect(controllers.routes.JourneyRecoveryController.onPageLoad(instanceId = Some(instanceId)))
         }
     }
 }

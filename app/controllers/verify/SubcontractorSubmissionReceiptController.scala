@@ -42,10 +42,10 @@ class SubcontractorSubmissionReceiptController @Inject() (
   def onPageLoadForInstance(verificationBatchId: Long, instanceId: String): Action[AnyContent] =
     (identify andThen getData andThen requireData andThen schemeAuthorisationGuard.forInstanceId(instanceId)).async {
       implicit request =>
-        load(verificationBatchId, instanceId)
+        load(verificationBatchId, instanceId, useInstanceRoutes = true)
     }
 
-  private def load(verificationBatchId: Long, instanceId: String)(implicit
+  private def load(verificationBatchId: Long, instanceId: String, useInstanceRoutes: Boolean = false)(implicit
     request: play.api.mvc.Request[AnyContent]
   ) =
     verificationService
@@ -57,7 +57,11 @@ class SubcontractorSubmissionReceiptController @Inject() (
             logger.error(
               s"[SubcontractorSubmissionReceiptController][load] - receipt not found instanceId=$instanceId verificationBatchId=$verificationBatchId"
             )
-            Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
+            Redirect(
+              controllers.routes.JourneyRecoveryController.onPageLoad(
+                instanceId = Option.when(useInstanceRoutes)(instanceId)
+              )
+            )
         }
       }
       .recover { case ex =>

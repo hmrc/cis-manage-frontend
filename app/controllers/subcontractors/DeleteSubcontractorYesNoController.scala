@@ -204,7 +204,7 @@ class DeleteSubcontractorYesNoController @Inject() (
               s"Missing or invalid delete journey data " +
               s"(instanceId=$instanceId, subbieResourceRef=$subbieResourceRef)"
           )
-          Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
+          Redirect(controllers.routes.JourneyRecoveryController.onPageLoad(instanceId = Some(instanceId)))
       }
     }
 
@@ -242,7 +242,9 @@ class DeleteSubcontractorYesNoController @Inject() (
                 )
 
               case None =>
-                Future.successful(Redirect(controllers.routes.JourneyRecoveryController.onPageLoad()))
+                Future.successful(
+                  Redirect(controllers.routes.JourneyRecoveryController.onPageLoad(instanceId = Some(instanceId)))
+                )
             },
           value =>
             if (!value) {
@@ -305,7 +307,9 @@ class DeleteSubcontractorYesNoController @Inject() (
                                   s"(instanceId=$instanceId, subbieResourceRef=$subbieResourceRef)",
                                 ex
                               )
-                              Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
+                              Redirect(
+                                controllers.routes.JourneyRecoveryController.onPageLoad(instanceId = Some(instanceId))
+                              )
                             }
                           }
                       }
@@ -321,7 +325,7 @@ class DeleteSubcontractorYesNoController @Inject() (
                             s"(instanceId=$instanceId, subbieResourceRef=$subbieResourceRef)",
                           ex
                         )
-                        Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
+                        Redirect(controllers.routes.JourneyRecoveryController.onPageLoad(instanceId = Some(instanceId)))
                     }
 
                 case Some(_) =>
@@ -337,7 +341,9 @@ class DeleteSubcontractorYesNoController @Inject() (
                       s"Missing or invalid delete journey data " +
                       s"(instanceId=$instanceId, subbieResourceRef=$subbieResourceRef)"
                   )
-                  Future.successful(Redirect(controllers.routes.JourneyRecoveryController.onPageLoad()))
+                  Future.successful(
+                    Redirect(controllers.routes.JourneyRecoveryController.onPageLoad(instanceId = Some(instanceId)))
+                  )
               }
             }
         )

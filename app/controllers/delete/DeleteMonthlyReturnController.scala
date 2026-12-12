@@ -131,7 +131,7 @@ class DeleteMonthlyReturnController @Inject() (
               .onSubmitForInstance(instanceId, monthlyReturnId)
             Ok(view(form, record.monthYear(messagesApi.preferred(request).lang.code), mode, action))
           case _                                             =>
-            Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
+            Redirect(controllers.routes.JourneyRecoveryController.onPageLoad(instanceId = Some(instanceId)))
         }
       }
 
@@ -149,7 +149,8 @@ class DeleteMonthlyReturnController @Inject() (
                   BadRequest(
                     view(formWithErrors, record.monthYear(messagesApi.preferred(request).lang.code), mode, action)
                   )
-                case _                                             => Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
+                case _                                             =>
+                  Redirect(controllers.routes.JourneyRecoveryController.onPageLoad(instanceId = Some(instanceId)))
               },
             value =>
               if (value) {
@@ -158,7 +159,10 @@ class DeleteMonthlyReturnController @Inject() (
                     service
                       .deleteUnsubmittedMonthlyReturn(instanceId, record)
                       .map(_ => Redirect(controllers.routes.ReturnsLandingController.onPageLoad(instanceId)))
-                  case _                                             => Future.successful(Redirect(controllers.routes.JourneyRecoveryController.onPageLoad()))
+                  case _                                             =>
+                    Future.successful(
+                      Redirect(controllers.routes.JourneyRecoveryController.onPageLoad(instanceId = Some(instanceId)))
+                    )
                 }
               } else {
                 Future.successful(Redirect(controllers.routes.ReturnsLandingController.onPageLoad(instanceId)))

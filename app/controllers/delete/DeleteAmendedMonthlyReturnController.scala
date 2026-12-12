@@ -130,7 +130,7 @@ class DeleteAmendedMonthlyReturnController @Inject() (
             val action = controllers.delete.routes.DeleteAmendedMonthlyReturnController
               .onSubmitForInstance(instanceId, monthlyReturnId)
             Ok(view(form, record.monthYear(messagesApi.preferred(request).lang.code), mode, action))
-          case _                                             => Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
+          case _                                             => Redirect(controllers.routes.JourneyRecoveryController.onPageLoad(instanceId = Some(instanceId)))
         }
       }
 
@@ -148,7 +148,8 @@ class DeleteAmendedMonthlyReturnController @Inject() (
                   BadRequest(
                     view(formWithErrors, record.monthYear(messagesApi.preferred(request).lang.code), mode, action)
                   )
-                case _                                             => Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
+                case _                                             =>
+                  Redirect(controllers.routes.JourneyRecoveryController.onPageLoad(instanceId = Some(instanceId)))
               },
             value =>
               if (value) {
@@ -157,7 +158,10 @@ class DeleteAmendedMonthlyReturnController @Inject() (
                     service
                       .deleteUnsubmittedMonthlyReturn(instanceId, record)
                       .map(_ => Redirect(controllers.routes.ReturnsLandingController.onPageLoad(instanceId)))
-                  case _                                             => Future.successful(Redirect(controllers.routes.JourneyRecoveryController.onPageLoad()))
+                  case _                                             =>
+                    Future.successful(
+                      Redirect(controllers.routes.JourneyRecoveryController.onPageLoad(instanceId = Some(instanceId)))
+                    )
                 }
               } else {
                 Future.successful(Redirect(controllers.routes.ReturnsLandingController.onPageLoad(instanceId)))

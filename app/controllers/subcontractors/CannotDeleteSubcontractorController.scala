@@ -90,7 +90,7 @@ class CannotDeleteSubcontractorController @Inject() (
               s"(instanceId=$instanceId, subbieResourceRef=$subbieResourceRef)"
           )
 
-          Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
+          Redirect(controllers.routes.JourneyRecoveryController.onPageLoad(instanceId = Some(instanceId)))
         } { journeyData =>
           if (journeyData.subcontractorCanBeDeleted) {
             logger.error(
@@ -98,7 +98,7 @@ class CannotDeleteSubcontractorController @Inject() (
                 "subcontractor is deletable but cannot-delete page reached"
             )
 
-            Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
+            Redirect(controllers.routes.JourneyRecoveryController.onPageLoad(instanceId = Some(instanceId)))
           } else {
 
             val subcontractorsPageUrl =

@@ -102,7 +102,8 @@ class SubmittedReturnsController @Inject() (
               submittedReturnsService.buildSingleYearViewModel(data, taxYear, instanceId, useScopedRoutes = true)
             submittedReturnsResult(
               viewModel,
-              controllers.history.routes.NoReturnsSubmittedController.onPageLoadForInstance(instanceId)
+              controllers.history.routes.NoReturnsSubmittedController.onPageLoadForInstance(instanceId),
+              recoveryInstanceId = Some(instanceId)
             )
           }
           .recover { case ex =>
@@ -110,7 +111,7 @@ class SubmittedReturnsController @Inject() (
               s"[SubmittedReturnsController][onPageLoadSingleYearForInstance] - failed to load submitted returns for taxYear=$taxYear",
               ex
             )
-            Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
+            Redirect(controllers.routes.JourneyRecoveryController.onPageLoad(instanceId = Some(instanceId)))
           }
     }
 
@@ -126,7 +127,8 @@ class SubmittedReturnsController @Inject() (
               submittedReturnsService.buildAllYearsViewModel(data, instanceId, useScopedRoutes = true)
             submittedReturnsResult(
               viewModel,
-              controllers.history.routes.NoReturnsSubmittedController.onPageLoadForInstance(instanceId)
+              controllers.history.routes.NoReturnsSubmittedController.onPageLoadForInstance(instanceId),
+              recoveryInstanceId = Some(instanceId)
             )
           }
           .recover { case ex =>
@@ -134,13 +136,14 @@ class SubmittedReturnsController @Inject() (
               "[SubmittedReturnsController][onPageLoadAllYearsForInstance] - failed to load submitted returns",
               ex
             )
-            Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
+            Redirect(controllers.routes.JourneyRecoveryController.onPageLoad(instanceId = Some(instanceId)))
           }
     }
 
   private def submittedReturnsResult(
     viewModel: Option[SubmittedReturnsPageViewModel],
-    noReturnsRoute: Call
+    noReturnsRoute: Call,
+    recoveryInstanceId: Option[String] = None
   )(implicit request: Request[AnyContent]): Result =
     viewModel match {
       case Some(vm) if vm.taxYears.isEmpty =>
@@ -148,7 +151,7 @@ class SubmittedReturnsController @Inject() (
       case Some(vm)                        =>
         Ok(view(vm))
       case None                            =>
-        Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
+        Redirect(controllers.routes.JourneyRecoveryController.onPageLoad(instanceId = recoveryInstanceId))
     }
 
   private def resolveSubmittedReturnsData(implicit
@@ -179,7 +182,14 @@ class SubmittedReturnsController @Inject() (
       implicit request =>
         implicit val lang: Lang        = messagesApi.preferred(request).lang
         implicit val hc: HeaderCarrier = HeaderCarrierConverter.fromRequestAndSession(request, request.session)
-        renderSubmissionReceipt(instanceId, taxYear, taxMonth, amendment, "viewSubmissionReceiptForInstance")
+        renderSubmissionReceipt(
+          instanceId,
+          taxYear,
+          taxMonth,
+          amendment,
+          "viewSubmissionReceiptForInstance",
+          useInstanceRoutes = true
+        )
     }
 
   private def renderSubmissionReceipt(
@@ -187,7 +197,8 @@ class SubmittedReturnsController @Inject() (
     taxYear: Int,
     taxMonth: Int,
     amendment: String,
-    actionName: String
+    actionName: String,
+    useInstanceRoutes: Boolean = false
   )(implicit lang: Lang, hc: HeaderCarrier, request: Request[AnyContent]): Future[Result] =
     submittedReturnsService
       .getMonthlyReturnComplete(instanceId, taxYear, taxMonth, amendment)
@@ -195,11 +206,19 @@ class SubmittedReturnsController @Inject() (
         case Right(vm)    => Ok(confirmationView(vm))
         case Left(reason) =>
           logger.warn(s"[$actionName] guard failed: $reason")
-          Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
+          Redirect(
+            controllers.routes.JourneyRecoveryController.onPageLoad(
+              instanceId = Option.when(useInstanceRoutes)(instanceId)
+            )
+          )
       }
       .recover { case ex =>
         logger.error(s"[$actionName] failed", ex)
-        Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
+        Redirect(
+          controllers.routes.JourneyRecoveryController.onPageLoad(
+            instanceId = Option.when(useInstanceRoutes)(instanceId)
+          )
+        )
       }
 
   def startAmendment(taxYear: Int, taxMonth: Int): Action[AnyContent] =
@@ -222,11 +241,18 @@ class SubmittedReturnsController @Inject() (
         manageService
           .getSubmittedMonthlyReturns(instanceId)
           .flatMap { data =>
-            createAmendmentHandoff(data, instanceId, taxYear, taxMonth, "startAmendmentForInstance")
+            createAmendmentHandoff(
+              data,
+              instanceId,
+              taxYear,
+              taxMonth,
+              "startAmendmentForInstance",
+              useInstanceRoutes = true
+            )
           }
           .recover { case ex =>
             logger.error("[startAmendmentForInstance] failed", ex)
-            Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
+            Redirect(controllers.routes.JourneyRecoveryController.onPageLoad(instanceId = Some(instanceId)))
           }
     }
 
@@ -235,7 +261,8 @@ class SubmittedReturnsController @Inject() (
     instanceId: String,
     taxYear: Int,
     taxMonth: Int,
-    actionName: String
+    actionName: String,
+    useInstanceRoutes: Boolean = false
   )(implicit hc: HeaderCarrier): Future[Result] =
     submittedReturnsService
       .createAmendmentHandoff(data, instanceId, taxYear, taxMonth)
@@ -247,6 +274,10 @@ class SubmittedReturnsController @Inject() (
           )
         case Left(reason)     =>
           logger.warn(s"[$actionName] start amendment failed: $reason")
-          Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
+          Redirect(
+            controllers.routes.JourneyRecoveryController.onPageLoad(
+              instanceId = Option.when(useInstanceRoutes)(instanceId)
+            )
+          )
       }
 }

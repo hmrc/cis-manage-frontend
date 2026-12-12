@@ -82,7 +82,7 @@ class GetSubcontractorForDeleteController @Inject() (
                   ex
                 )
 
-                journeyRecoveryRedirect
+                journeyRecoveryRedirect()
             }
 
         case None =>
@@ -90,7 +90,7 @@ class GetSubcontractorForDeleteController @Inject() (
             "[GetSubcontractorForDeleteController] Missing CisId in UserAnswers"
           )
 
-          Future.successful(journeyRecoveryRedirect)
+          Future.successful(journeyRecoveryRedirect())
       }
     }
 
@@ -129,7 +129,7 @@ class GetSubcontractorForDeleteController @Inject() (
                 s"(instanceId=$instanceId, subbieResourceRef=$subbieResourceRef)",
               ex
             )
-            journeyRecoveryRedirect
+            journeyRecoveryRedirect(Some(instanceId))
         }
     }
 
@@ -175,6 +175,6 @@ class GetSubcontractorForDeleteController @Inject() (
       Redirect(routes.CannotDeleteSubcontractorController.onPageLoad())
     }
 
-  private def journeyRecoveryRedirect =
-    Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
+  private def journeyRecoveryRedirect(instanceId: Option[String] = None) =
+    Redirect(controllers.routes.JourneyRecoveryController.onPageLoad(instanceId = instanceId))
 }

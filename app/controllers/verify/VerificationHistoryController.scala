@@ -83,7 +83,11 @@ class VerificationHistoryController @Inject() (
               "[VerificationHistoryController][onPageLoad] - failed to retrieve submitted verifications",
               ex
             )
-            Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
+            Redirect(
+              controllers.routes.JourneyRecoveryController.onPageLoad(
+                instanceId = Option.when(useInstanceRoutes)(instanceId)
+              )
+            )
           }
       case None            => Future.successful(NotFound(notFoundView()))
 }

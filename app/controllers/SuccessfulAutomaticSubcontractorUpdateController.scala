@@ -64,7 +64,7 @@ class SuccessfulAutomaticSubcontractorUpdateController @Inject() (
           logger.error(
             s"[SuccessfulAutomaticSubcontractorUpdateController][onPageLoad] - prepop not successful for instanceId=$instanceId"
           )
-          Future.successful(Redirect(routes.JourneyRecoveryController.onPageLoad()))
+          Future.successful(Redirect(routes.JourneyRecoveryController.onPageLoad(instanceId = Some(instanceId))))
         case _                                                     =>
           subcontractorService
             .getSubcontractorList(instanceId)
@@ -73,7 +73,7 @@ class SuccessfulAutomaticSubcontractorUpdateController @Inject() (
             }
             .recover { case ex =>
               logger.error(s"Failed to retrieve subcontractor list for instanceId $instanceId", ex)
-              Redirect(routes.JourneyRecoveryController.onPageLoad())
+              Redirect(routes.JourneyRecoveryController.onPageLoad(instanceId = Some(instanceId)))
             }
       }
     }

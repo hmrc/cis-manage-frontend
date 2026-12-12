@@ -110,7 +110,7 @@ class PrintSubmissionDetailsController @Inject() (
               "[PrintSubmissionDetailsController][onPageLoadForInstance] Failed to get submitted monthly return",
               ex
             )
-            Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
+            Redirect(controllers.routes.JourneyRecoveryController.onPageLoad(instanceId = Some(instanceId)))
           }
     }
 }

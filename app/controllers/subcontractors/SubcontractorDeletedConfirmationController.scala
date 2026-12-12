@@ -82,7 +82,7 @@ class SubcontractorDeletedConfirmationController @Inject() (
               s"DeletedSubcontractorPage missing from userAnswers " +
               s"(instanceId=$instanceId, subbieResourceRef=$subbieResourceRef)"
           )
-          Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
+          Redirect(controllers.routes.JourneyRecoveryController.onPageLoad(instanceId = Some(instanceId)))
         } { subcontractorName =>
           val url       = routes.GetSubcontractorListController.onPageLoadForInstance(instanceId).url
           val surveyURL = "#"
