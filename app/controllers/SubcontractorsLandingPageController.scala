@@ -64,6 +64,7 @@ class SubcontractorsLandingPageController @Inject() (
           cisAccountUrl,
           viewSubcontractorsUrl,
           verificationHistoryUrl,
+          appConfig.addSubcontractorUrl(instanceId),
           verifySubcontractorsUrl,
           checkVerificationResultsUrl
         )
