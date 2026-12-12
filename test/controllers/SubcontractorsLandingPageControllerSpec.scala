@@ -37,11 +37,29 @@ class SubcontractorsLandingPageControllerSpec extends UnitSpec {
   private val stubContent   = "Subcontractors Landing Page"
   private val cisAccountUrl = "/manage-example"
 
+  private val legacyVerifySubcontractorsUrl =
+    "/final-validations/verify-subcontractors"
+
+  private val scopedVerifySubcontractorsUrl =
+    s"$legacyVerifySubcontractorsUrl/$cisId"
+
+  private val legacyCheckVerificationResultsUrl =
+    "/subcontractor/verify/check-results"
+
+  private val scopedCheckVerificationResultsUrl =
+    s"$legacyCheckVerificationResultsUrl/start/$cisId"
+
   when(appConfig.constructionIndustryOrgAccountUrl)
     .thenReturn(cisAccountUrl)
 
   when(
-    stubView.apply(eqTo(cisAccountUrl), any[String], any[String])(
+    stubView.apply(
+      eqTo(cisAccountUrl),
+      any[String],
+      any[String],
+      any[String],
+      any[String]
+    )(
       any[Request[_]],
       any[Messages]
     )
@@ -54,6 +72,12 @@ class SubcontractorsLandingPageControllerSpec extends UnitSpec {
 
     "must return OK and the correct view for a GET" in {
       when(appConfig.multiTabEnabled).thenReturn(false)
+
+      when(appConfig.cisVerifySubcontractorUrlFor(cisId))
+        .thenReturn(legacyVerifySubcontractorsUrl)
+
+      when(appConfig.cisCheckVerificationResultsUrlFor(cisId))
+        .thenReturn(legacyCheckVerificationResultsUrl)
 
       val userAnswers = emptyUserAnswers
         .set(CisIdPage, cisId)
@@ -70,15 +94,23 @@ class SubcontractorsLandingPageControllerSpec extends UnitSpec {
       verify(stubView).apply(
         eqTo(cisAccountUrl),
         eqTo(controllers.subcontractors.routes.GetSubcontractorListController.onPageLoad().url),
-        eqTo(controllers.verify.routes.VerificationHistorySelectTaxYearController.onPageLoad().url)
+        eqTo(controllers.verify.routes.VerificationHistorySelectTaxYearController.onPageLoad().url),
+        eqTo(legacyVerifySubcontractorsUrl),
+        eqTo(legacyCheckVerificationResultsUrl)
       )(
         any[Request[_]],
         any[Messages]
       )
     }
 
-    "must use the scoped view subcontractors URL when multi-tab is enabled" in {
+    "must use scoped subcontractor URLs when multi-tab is enabled" in {
       when(appConfig.multiTabEnabled).thenReturn(true)
+
+      when(appConfig.cisVerifySubcontractorUrlFor(cisId))
+        .thenReturn(scopedVerifySubcontractorsUrl)
+
+      when(appConfig.cisCheckVerificationResultsUrlFor(cisId))
+        .thenReturn(scopedCheckVerificationResultsUrl)
 
       val userAnswers = emptyUserAnswers
         .set(CisIdPage, cisId)
@@ -95,7 +127,9 @@ class SubcontractorsLandingPageControllerSpec extends UnitSpec {
       verify(stubView).apply(
         eqTo(cisAccountUrl),
         eqTo(controllers.subcontractors.routes.GetSubcontractorListController.onPageLoadForInstance(cisId).url),
-        eqTo(controllers.verify.routes.VerificationHistorySelectTaxYearController.onPageLoadForInstance(cisId).url)
+        eqTo(controllers.verify.routes.VerificationHistorySelectTaxYearController.onPageLoadForInstance(cisId).url),
+        eqTo(scopedVerifySubcontractorsUrl),
+        eqTo(scopedCheckVerificationResultsUrl)
       )(
         any[Request[_]],
         any[Messages]
