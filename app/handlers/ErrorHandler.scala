@@ -17,11 +17,18 @@
 package handlers
 
 import config.FrontendAppConfig
+import models.requests.RequestUserType
 import javax.inject.{Inject, Singleton}
 import play.api.i18n.{I18nSupport, MessagesApi}
 import play.api.mvc.RequestHeader
 import play.api.Logging
 import play.twirl.api.Html
+import uk.gov.hmrc.auth.core.AffinityGroup.Agent
+import uk.gov.hmrc.auth.core.AuthProvider.GovernmentGateway
+import uk.gov.hmrc.auth.core.retrieve.v2.Retrievals
+import uk.gov.hmrc.auth.core.{AuthConnector, AuthProviders, AuthorisedFunctions}
+import uk.gov.hmrc.http.HeaderCarrier
+import uk.gov.hmrc.play.http.HeaderCarrierConverter
 import uk.gov.hmrc.play.bootstrap.frontend.http.FrontendErrorHandler
 import utils.ReferenceGenerator
 import views.html.{AccessDeniedView, ErrorTemplate, PageNotFoundView, SystemErrorView}
@@ -35,10 +42,12 @@ class ErrorHandler @Inject() (
   notFoundView: PageNotFoundView,
   systemErrorView: SystemErrorView,
   accessDeniedView: AccessDeniedView,
-  referenceGenerator: ReferenceGenerator
+  referenceGenerator: ReferenceGenerator,
+  override val authConnector: AuthConnector
 )(implicit val ec: ExecutionContext, appConfig: FrontendAppConfig)
     extends FrontendErrorHandler
     with I18nSupport
+    with AuthorisedFunctions
     with Logging {
 
   override def standardErrorTemplate(pageTitle: String, heading: String, message: String)(implicit
@@ -46,13 +55,31 @@ class ErrorHandler @Inject() (
   ): Future[Html] =
     Future.successful(view(pageTitle, heading, message))
 
+  /** Error pages are rendered outside the identifier actions, so the request carries no user type. Look up the affinity
+    * group and mark agents on the request so the shared layout shows the agent links.
+    */
+  private def markAgent(request: RequestHeader): Future[RequestHeader] =
+    isAgent(request).map(agent => if (agent) request.addAttr(RequestUserType.IsAgentKey, true) else request)
+
+  private def isAgent(request: RequestHeader): Future[Boolean] = {
+    given HeaderCarrier = HeaderCarrierConverter.fromRequestAndSession(request, request.session)
+    authorised(AuthProviders(GovernmentGateway))
+      .retrieve(Retrievals.affinityGroup)(affinityGroup => Future.successful(affinityGroup.contains(Agent)))
+      .recover { case ex =>
+        logger.info(s"[ErrorHandler] - could not determine affinity group: ${ex.getClass.getSimpleName}")
+        false
+      }
+  }
+
   override def notFoundTemplate(implicit request: RequestHeader): Future[Html] =
-    Future.successful(notFoundView())
+    markAgent(request).map(viewRequest => notFoundView()(viewRequest, messagesApi.preferred(viewRequest)))
 
   override def internalServerErrorTemplate(implicit request: RequestHeader): Future[Html] = {
     val referenceNumber = referenceGenerator.generateReference()
     logger.error(s"CIS internal server error. Reference number: $referenceNumber")
-    Future.successful(systemErrorView(referenceNumber))
+    markAgent(request).map(viewRequest =>
+      systemErrorView(referenceNumber)(viewRequest, appConfig, messagesApi.preferred(viewRequest))
+    )
   }
 
   override def fallbackClientErrorTemplate(implicit request: RequestHeader): Future[Html] =
