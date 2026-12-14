@@ -130,7 +130,6 @@ class PaginationService @Inject() {
       Some(
         PaginationLinkViewModel(buildUrlWithParams(baseUrl, currentPage - 1, sortBy, sortOrder))
           .withText("site.pagination.previous")
-          .withAriaLabel(messages("site.pagination.goToPage", currentPage - 1))
       )
     } else {
       None
@@ -147,7 +146,6 @@ class PaginationService @Inject() {
       Some(
         PaginationLinkViewModel(buildUrlWithParams(baseUrl, currentPage + 1, sortBy, sortOrder))
           .withText("site.pagination.next")
-          .withAriaLabel(messages("site.pagination.goToPage", currentPage + 1))
       )
     } else {
       None
