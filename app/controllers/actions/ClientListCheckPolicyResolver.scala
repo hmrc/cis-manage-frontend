@@ -76,6 +76,9 @@ class ClientListCheckPolicyResolver @Inject() extends Logging {
 
   private val centralHasClientExemptRoutes: Set[RouteKey] =
     Set(
+      // live scheme authorisation check not required as no client has been selected
+      "controllers.agent.NoAuthorisedClientsController" -> "onPageLoad",
+
       // live scheme authorisation check intentionally skipped after the client has been removed
       "controllers.clientdetails.ClientRemovedController" -> "onPageLoad",
 

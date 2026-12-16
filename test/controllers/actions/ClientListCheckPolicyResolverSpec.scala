@@ -124,6 +124,17 @@ class ClientListCheckPolicyResolverSpec extends SpecBase {
       resolver.shouldRunCentralHasClient(confirmationRequest) mustBe false
     }
 
+    "must not run central hasClient for the no authorised clients page" in {
+      val noAuthorisedClientsRequest = request(
+        "GET",
+        "controllers.agent.NoAuthorisedClientsController",
+        "onPageLoad"
+      )
+
+      resolver.resolve(noAuthorisedClientsRequest) mustBe GroupA
+      resolver.shouldRunCentralHasClient(noAuthorisedClientsRequest) mustBe false
+    }
+
     "must run central hasClient for a normal route" in {
       resolver.shouldRunCentralHasClient(
         request(
