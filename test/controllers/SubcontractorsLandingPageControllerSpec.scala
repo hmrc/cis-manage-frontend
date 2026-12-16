@@ -58,6 +58,7 @@ class SubcontractorsLandingPageControllerSpec extends UnitSpec {
       any[String],
       any[String],
       any[String],
+      any[String],
       any[String]
     )(
       any[Request[_]],
@@ -98,6 +99,7 @@ class SubcontractorsLandingPageControllerSpec extends UnitSpec {
         eqTo(cisAccountUrl),
         eqTo(controllers.subcontractors.routes.GetSubcontractorListController.onPageLoad().url),
         eqTo(controllers.verify.routes.VerificationHistorySelectTaxYearController.onPageLoad().url),
+        eqTo("http://localhost:6998/construction-industry-scheme/subcontractor"),
         eqTo(legacyVerifySubcontractorsUrl),
         eqTo(legacyCheckVerificationResultsUrl)
       )(
@@ -107,6 +109,8 @@ class SubcontractorsLandingPageControllerSpec extends UnitSpec {
     }
 
     "must use scoped subcontractor URLs when multi-tab is enabled" in {
+      val addUrl =
+        s"http://localhost:6998/construction-industry-scheme/subcontractor/add/type-of-subcontractor/start/$cisId"
       when(appConfig.multiTabEnabled).thenReturn(true)
       when(appConfig.addSubcontractorUrl(eqTo(cisId))).thenReturn(addUrl)
 
@@ -132,6 +136,7 @@ class SubcontractorsLandingPageControllerSpec extends UnitSpec {
         eqTo(cisAccountUrl),
         eqTo(controllers.subcontractors.routes.GetSubcontractorListController.onPageLoadForInstance(cisId).url),
         eqTo(controllers.verify.routes.VerificationHistorySelectTaxYearController.onPageLoadForInstance(cisId).url),
+        eqTo(addUrl),
         eqTo(scopedVerifySubcontractorsUrl),
         eqTo(scopedCheckVerificationResultsUrl)
       )(

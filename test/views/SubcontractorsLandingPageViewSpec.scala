@@ -35,6 +35,9 @@ class SubcontractorsLandingPageViewSpec extends SpecBase {
       val viewSubcontractorsUrl =
         controllers.subcontractors.routes.GetSubcontractorListController.onPageLoad().url
 
+      val addSubcontractorUrl =
+        app.injector.instanceOf[config.FrontendAppConfig].cisTypeOfSubcontractorUrl
+
       val verifySubcontractorsUrl =
         app.injector.instanceOf[config.FrontendAppConfig].cisVerifySubcontractorUrl
 
@@ -46,6 +49,7 @@ class SubcontractorsLandingPageViewSpec extends SpecBase {
           cisAccountUrl,
           viewSubcontractorsUrl,
           "",
+          addSubcontractorUrl,
           verifySubcontractorsUrl,
           checkVerificationResultsUrl
         )
@@ -60,6 +64,7 @@ class SubcontractorsLandingPageViewSpec extends SpecBase {
       doc.select("p").text                      must include(messages("subcontractorsLandingPage.addSubcontractors.p1"))
       doc.getElementsByClass("govuk-link").text must include(messages("subcontractorsLandingPage.verifySubcontractors"))
       doc.select("p").text                      must include(messages("subcontractorsLandingPage.verifySubcontractors.p1"))
+      doc.select("a#add-new-subcontractor").attr("href") mustEqual addSubcontractorUrl
       doc.select("a#verify-subcontractors").attr("href") mustEqual verifySubcontractorsUrl
 
       doc.getElementsByClass("govuk-link").text must include(messages("subcontractorsLandingPage.viewSubcontractors"))
@@ -94,6 +99,8 @@ class SubcontractorsLandingPageViewSpec extends SpecBase {
 
       val verificationHistoryUrl =
         controllers.verify.routes.VerificationHistorySelectTaxYearController.onPageLoadForInstance(instanceId).url
+      val addSubcontractorUrl    =
+        s"http://localhost:6998/construction-industry-scheme/subcontractor/add/type-of-subcontractor/start/$instanceId"
 
       val verifySubcontractorsUrl =
         s"${app.injector.instanceOf[config.FrontendAppConfig].cisVerifySubcontractorUrl}/$instanceId"
@@ -106,6 +113,7 @@ class SubcontractorsLandingPageViewSpec extends SpecBase {
           cisAccountUrl,
           viewSubcontractorsUrl,
           verificationHistoryUrl,
+          addSubcontractorUrl,
           verifySubcontractorsUrl,
           checkVerificationResultsUrl
         )
