@@ -207,8 +207,8 @@ agent.agentLostAccess.bullet.title                     =  Gofynnwch i’ch cleie
 agent.agentLostAccess.bullet.item.1.prefix             =  eich awdurdodi trwy ei
 agent.agentLostAccess.bullet.item.1.link               =  gyfrif ar-lein CThEF
 agent.agentLostAccess.bullet.item.2.prefix             =  lawrlwytho a chwblhau
-agent.agentLostAccess.bullet.item.2.link               =  ffurflen 648
-agent.agentLostAccess.bullet.item.2.suffix             =  eich awdurdodi drwy’r post
+agent.agentLostAccess.bullet.item.2.link               =  ffurflen 64—8
+agent.agentLostAccess.bullet.item.2.suffix             =  eich awdurdodi drwy'r post
 agent.agentLostAccess.p2                               =  Gall gymryd hyd at 5 diwrnod gwaith i awdurdodiadau newydd ymddangos yn eich cyfrif.
 agent.agentLostAccess.return.link                      =  Dychwelyd i’r rhestr o gleientiaid
 
@@ -241,7 +241,7 @@ agent.landing.schemeName.key.notProvided               =  Heb roi un
 
 agent.clientListSearch.title                           =  Eich cleientiaid
 agent.clientListSearch.heading                         =  Eich cleientiaid
-agent.clientListSearch.p1                              =  Cyn cyflwyno datganiad misol, bydd angen i chi ddod o hyd i gleient a’i ddewis.
+agent.clientListSearch.p1                              =  Cyn cyflwyno datganiad misol, bydd angen i chi ddod o hyd i gleient a'i ddewis.
 agent.clientListSearch.searchBy.label                  =  Drwy ba ddull yr hoffech chwilio?
 agent.clientListSearch.searchBy.placeholder            =  Dewiswch opsiwn
 agent.clientListSearch.searchFilter.label              =  Nodwch eich chwiliad
@@ -261,19 +261,19 @@ agent.clientListSearch.details.2.p1                    =  Gallwch anfon datgania
 agent.clientListSearch.details.2.p2                    =  Mae’r gwasanaeth hwn ar gael wrth ddefnyddio meddalwedd fasnachol yn unig.
 agent.clientListSearch.details.2.link                  =  Dewch o hyd i feddalwedd fasnachol ar gyfer datganiadau CIS (yn agor tab newydd)
 agent.clientListSearch.td.clientName.hidden            =  Dewiswch y cleient hwn
-agent.clientListSearch.searchBy.error.required         =  Nodwch enw’r Cleient, cyfeirnod y Cyflogwr neu gyfeirnod y Cleient o’r gwymplen
+agent.clientListSearch.searchBy.error.required         =  Nodwch enw'r Cleient, cyfeirnod y Cyflogwr neu gyfeirnod y Cleient o'r gwymplen
 agent.clientListSearch.searchFilter.error.required     =  Nodwch naill ai enw’r Cleient, cyfeirnod y Cyflogwr neu Gyfeirnod y cleient
-agent.clientListSearch.searchFilter.error.length       =  Mae’n rhaid i’r gwerth chwilio fod yn 35 o gymeriadau neu lai
-agent.clientListSearch.searchFilter.error.format       =  Mae’n rhaid i’r gwerth chwilio gynnwys llythrennau, rhifau, cysylltnodau, bylchau, comas, atalnodau llawn, ebychnodau, symbolau ampersand, tanlinellau, cromfachau ac atalnodau uwch yn unig.
-agent.clientListSearch.searchFilter.cn.error.required  =  Nodwch enw’r cleient yn y fformat cywir, fel ABC Construction
+agent.clientListSearch.searchFilter.error.length       =  Mae’n rhaid i'r gwerth chwilio fod yn 35 o gymeriadau neu lai
+agent.clientListSearch.searchFilter.error.format       =  Mae’n rhaid i'r gwerth chwilio gynnwys llythrennau, rhifau, cysylltnodau, bylchau, comas, atalnodau llawn, ebychnodau, symbolau ampersand, tanlinellau, cromfachau ac atalnodau uwch yn unig.
+agent.clientListSearch.searchFilter.cn.error.required  =  Nodwch enw'r cleient yn y fformat cywir, fel ABC Construction
 agent.clientListSearch.searchFilter.er.error.required  =  Nodwch gyfeirnod y cyflogwr yn y fformat cywir, fel 123/AB45678 (tri rhif, '/', ac yna saith cymeriad alffaniwmerig)
 agent.clientListSearch.searchFilter.cr.error.required  =  Nodwch gyfeirnod y cleient yn y fformat cywir, fel ABC-001
-agent.clientListSearch.searchFilter.cn.error.format    =  Nodwch enw’r cleient yn y fformat cywir, fel ABC Construction
+agent.clientListSearch.searchFilter.cn.error.format    =  Nodwch enw'r cleient yn y fformat cywir, fel ABC Construction
 agent.clientListSearch.searchFilter.er.error.format    =  Nodwch gyfeirnod y cyflogwr yn y fformat cywir, fel 123/AB45678 (tri rhif, '/', ac yna saith cymeriad alffaniwmerig)
 agent.clientListSearch.searchFilter.cr.error.format    =  Nodwch gyfeirnod y cleient yn y fformat cywir, fel ABC-001
-agent.clientListSearch.searchFilter.cn.error.length    =  Nodwch enw’r cleient sy’n fyrrach na 56 o nodau
+agent.clientListSearch.searchFilter.cn.error.length    =  Nodwch enw’r cleient sy'n fyrrach na 56 o gymeriadau
 agent.clientListSearch.searchFilter.er.error.length    =  Nodwch gyfeirnod y cyflogwr gan ddefnyddio 14 o gymeriadau neu lai
-agent.clientListSearch.searchFilter.cr.error.length    =  Nodwch gyfeirnod y cleient sy’n fyrrach nag 20 o gymeriadau
+agent.clientListSearch.searchFilter.cr.error.length    =  Nodwch gyfeirnod y cleient sy'n fyrrach nag 20 o gymeriadau
 agent.clientListSearch.noResults                       =  Heb ddod o hyd i unrhyw ganlyniadau chwilio
 
 agent.noAuthorisedClients.title                        =  Nid oes gennych unrhyw gleientiaid awdurdodedig
@@ -403,10 +403,8 @@ addContractorDetails.heading                 =  Ychwanegwch fanylion y contractw
 addContractorDetails.p1                      =  Dyma dudalen dros dro ar gyfer ychwanegu manylion y contractwr.
 
 submissionConfirmation.title                 =  Datganiad {0} wedi’i gyflwyno’n llwyddiannus
-
 submissionConfirmation.panel.heading         =  Datganiad {0} wedi’i gyflwyno’n llwyddiannus
 submissionConfirmation.panel.referenceLabel  =  Cyfeirnod eich derbynneb
-
 submissionConfirmation.details.heading       =  Manylion y cyflwyniad
 
 submissionConfirmation.submittedOn           =  Cyflwynwyd ar
@@ -426,7 +424,7 @@ submissionConfirmation.print                 =  Argraffu’r dudalen hon
 submissionConfirmation.backToManage          =  Rheoli’ch datganiad CIS
 
 submissionConfirmation.needHelp.heading      =  Angen help?
-submissionConfirmation.needHelp.p1           =  Am unrhyw gwestiynau ynglŷn â’ch datganiad, cysylltwch â
+submissionConfirmation.needHelp.p1           =  Am unrhyw gwestiynau ynglŷn â'ch datganiad, cysylltwch â
 submissionConfirmation.needHelp.link         =  Ymholiadau cyffredinol am Gynllun y Diwydiant Adeiladu (yn agor tab newydd).
 
 submissionConfirmation.returnType.monthly    =  Misol
@@ -674,12 +672,12 @@ clientdetails.changeClientReference.change.hidden                        =  Cyfe
 subcontractors.subcontractorsList.filter.all                             =  Pob un
 subcontractors.subcontractorsList.filter.verificationStatus.notVerified  =  Heb ei ddilysu
 subcontractors.subcontractorsList.showingResults                         =  Yn dangos canlyniad {0} i {1} allan o {2}
-subcontractors.subcontractorsList.noNameProvided                         =  Dim enw wedi’i roi
+subcontractors.subcontractorsList.noNameProvided                         =  Dim enw wedi'i roi
 subcontractors.subcontractorsList.showDetailsFor                         =  Dangos manylion ar gyfer {0}
 
-subcontractors.noSubcontractorsExist.title                               =  Dim is-gontractwyr i’w gweld
+subcontractors.noSubcontractorsExist.title                               =  Dim is-gontractwyr i'w gweld
 
-subcontractors.cannotDeleteSubcontractor.title                           =  Ni allwch ddileu’r is-gontractwr hwn.
+subcontractors.cannotDeleteSubcontractor.title                           =  Ni allwch ddileu'r is-gontractwr hwn.
 
 subcontractors.deleteSubcontractorYesNo.title                            =  Ydych chi’n siŵr eich bod chi am ddileu’r is-gontractwr hwn?
 
