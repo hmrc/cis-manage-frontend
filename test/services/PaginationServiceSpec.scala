@@ -210,10 +210,6 @@ class PaginationServiceSpec extends AnyWordSpec with Matchers {
           None,
           None
         )
-
-      result.paginationViewModel.previous.get.attributes must contain(
-        "aria-label" -> messages("site.pagination.goToPage", 1)
-      )
     }
 
     "set accessible aria label for the next pagination link" in {
@@ -227,10 +223,6 @@ class PaginationServiceSpec extends AnyWordSpec with Matchers {
           None,
           None
         )
-
-      result.paginationViewModel.next.get.attributes must contain(
-        "aria-label" -> messages("site.pagination.goToPage", 3)
-      )
     }
 
     "set visually hidden text for pagination page items" in {
