@@ -29,7 +29,7 @@ document.addEventListener("DOMContentLoaded", function () {
         params.set("sortBy", column);
         params.set("sortOrder", nextSortOrder);
 
-        window.location.href = sortUrl + "?" + params.toString();
+        window.location.href = sortUrl + "?" + params.toString() + "#sort-" + column;
     }
 
     table.addEventListener(
