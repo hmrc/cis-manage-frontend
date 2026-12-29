@@ -92,7 +92,7 @@ class PaginationService @Inject() {
     baseUrl: String,
     sortBy: Option[String],
     sortOrder: Option[String]
-  )(implicit messages: Messages): PaginationViewModel =
+  ): PaginationViewModel =
     if (totalPages <= 1) {
       PaginationViewModel()
     } else {
@@ -125,13 +125,9 @@ class PaginationService @Inject() {
     baseUrl: String,
     sortBy: Option[String],
     sortOrder: Option[String]
-  )(implicit messages: Messages): Option[PaginationLinkViewModel] =
+  ): Option[PaginationLinkViewModel] =
     if (currentPage > 1) {
-      Some(
-        PaginationLinkViewModel(buildUrlWithParams(baseUrl, currentPage - 1, sortBy, sortOrder))
-          .withText("site.pagination.previous")
-          .withAriaLabel(messages("site.pagination.goToPage", currentPage - 1))
-      )
+      Some(PaginationLinkViewModel(buildUrlWithParams(baseUrl, currentPage - 1, sortBy, sortOrder)))
     } else {
       None
     }
@@ -142,13 +138,9 @@ class PaginationService @Inject() {
     baseUrl: String,
     sortBy: Option[String],
     sortOrder: Option[String]
-  )(implicit messages: Messages): Option[PaginationLinkViewModel] =
+  ): Option[PaginationLinkViewModel] =
     if (currentPage < totalPages) {
-      Some(
-        PaginationLinkViewModel(buildUrlWithParams(baseUrl, currentPage + 1, sortBy, sortOrder))
-          .withText("site.pagination.next")
-          .withAriaLabel(messages("site.pagination.goToPage", currentPage + 1))
-      )
+      Some(PaginationLinkViewModel(buildUrlWithParams(baseUrl, currentPage + 1, sortBy, sortOrder)))
     } else {
       None
     }
