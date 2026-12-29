@@ -17,7 +17,6 @@
 package services
 
 import play.api.i18n.Messages
-import play.twirl.api.{Html, HtmlFormat}
 import viewmodels.agent.ClientListViewModel
 import viewmodels.govuk.PaginationFluency.*
 
@@ -93,7 +92,7 @@ class PaginationService @Inject() {
     baseUrl: String,
     sortBy: Option[String],
     sortOrder: Option[String]
-  )(implicit messages: Messages): PaginationViewModel =
+  ): PaginationViewModel =
     if (totalPages <= 1) {
       PaginationViewModel()
     } else {
@@ -126,12 +125,9 @@ class PaginationService @Inject() {
     baseUrl: String,
     sortBy: Option[String],
     sortOrder: Option[String]
-  )(implicit messages: Messages): Option[PaginationLinkViewModel] =
+  ): Option[PaginationLinkViewModel] =
     if (currentPage > 1) {
-      Some(
-        PaginationLinkViewModel(buildUrlWithParams(baseUrl, currentPage - 1, sortBy, sortOrder))
-          .withHtml(linkTitle("site.pagination.previous"))
-      )
+      Some(PaginationLinkViewModel(buildUrlWithParams(baseUrl, currentPage - 1, sortBy, sortOrder)))
     } else {
       None
     }
@@ -142,12 +138,9 @@ class PaginationService @Inject() {
     baseUrl: String,
     sortBy: Option[String],
     sortOrder: Option[String]
-  )(implicit messages: Messages): Option[PaginationLinkViewModel] =
+  ): Option[PaginationLinkViewModel] =
     if (currentPage < totalPages) {
-      Some(
-        PaginationLinkViewModel(buildUrlWithParams(baseUrl, currentPage + 1, sortBy, sortOrder))
-          .withHtml(linkTitle("site.pagination.next"))
-      )
+      Some(PaginationLinkViewModel(buildUrlWithParams(baseUrl, currentPage + 1, sortBy, sortOrder)))
     } else {
       None
     }
@@ -233,8 +226,4 @@ class PaginationService @Inject() {
 
     adjustedStartPage to endPage
   }
-
-  private def linkTitle(key: String)(implicit messages: Messages): String =
-    HtmlFormat.escape(messages(key)).body +
-      s"""<span class="govuk-visually-hidden"> ${HtmlFormat.escape(messages("site.pagination.page")).body}</span>"""
 }

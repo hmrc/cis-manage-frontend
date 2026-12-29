@@ -199,30 +199,28 @@ class PaginationServiceSpec extends AnyWordSpec with Matchers {
       result.paginationViewModel.items.exists(_.current) mustBe true
     }
 
-    "set accessible aria label for the previous pagination link" in {
+    "allow the previous pagination link to use the default accessible label" in {
       val clients = (1 to 25).map(i => createClient(s"$i", s"Client $i"))
+      val result  = service.paginateClientList(clients, 2, baseUrl, None, None)
 
-      val result =
-        service.paginateClientList(
-          clients,
-          2,
-          baseUrl,
-          None,
-          None
-        )
+      val previous = result.paginationViewModel.previous.get
+
+      previous.text mustBe None
+      previous.html mustBe None
+      previous.labelText mustBe None
+      previous.attributes.contains("aria-label") mustBe false
     }
 
-    "set accessible aria label for the next pagination link" in {
+    "allow the next pagination link to use the default accessible label" in {
       val clients = (1 to 25).map(i => createClient(s"$i", s"Client $i"))
+      val result  = service.paginateClientList(clients, 2, baseUrl, None, None)
 
-      val result =
-        service.paginateClientList(
-          clients,
-          2,
-          baseUrl,
-          None,
-          None
-        )
+      val next = result.paginationViewModel.next.get
+
+      next.text mustBe None
+      next.html mustBe None
+      next.labelText mustBe None
+      next.attributes.contains("aria-label") mustBe false
     }
 
     "set visually hidden text for pagination page items" in {

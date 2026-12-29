@@ -47,13 +47,13 @@ class PageNavigatorSpec extends SpecBase with Matchers {
       doc.select(".govuk-pagination__item--current a").attr("aria-current") mustBe "page"
     }
 
-    "must render pagination with previous link" in new Setup {
+    "must render pagination with an accessible previous link" in new Setup {
       val pagination = PaginationViewModel(
         items = Seq(
           PaginationItemViewModel("1", "/page/1"),
           PaginationItemViewModel("2", "/page/2").withCurrent(true)
         ),
-        previous = Some(PaginationLinkViewModel("/page/1").withText("site.pagination.previous"))
+        previous = Some(PaginationLinkViewModel("/page/1"))
       )
 
       val html = paginationComponent(pagination)
@@ -62,15 +62,25 @@ class PageNavigatorSpec extends SpecBase with Matchers {
       doc.select(".govuk-pagination__prev").size() mustBe 1
       doc.select(".govuk-pagination__prev a").attr("href") mustBe "/page/1"
       doc.select(".govuk-pagination__prev a").attr("rel") mustBe "prev"
+
+      val previousLink = doc.select(".govuk-pagination__prev a")
+
+      previousLink.hasAttr("aria-label") mustBe false
+
+      val linkTitle = previousLink.select(".govuk-pagination__link-title").first()
+
+      linkTitle.ownText() mustBe "Previous"
+      linkTitle.text() mustBe "Previous page"
+      linkTitle.select(".govuk-visually-hidden").text() mustBe "page"
     }
 
-    "must render pagination with next link" in new Setup {
+    "must render pagination with an accessible next link" in new Setup {
       val pagination = PaginationViewModel(
         items = Seq(
           PaginationItemViewModel("1", "/page/1").withCurrent(true),
           PaginationItemViewModel("2", "/page/2")
         ),
-        next = Some(PaginationLinkViewModel("/page/2").withText("site.pagination.next"))
+        next = Some(PaginationLinkViewModel("/page/2"))
       )
 
       val html = paginationComponent(pagination)
@@ -79,6 +89,16 @@ class PageNavigatorSpec extends SpecBase with Matchers {
       doc.select(".govuk-pagination__next").size() mustBe 1
       doc.select(".govuk-pagination__next a").attr("href") mustBe "/page/2"
       doc.select(".govuk-pagination__next a").attr("rel") mustBe "next"
+
+      val nextLink = doc.select(".govuk-pagination__next a")
+
+      nextLink.hasAttr("aria-label") mustBe false
+
+      val linkTitle = nextLink.select(".govuk-pagination__link-title").first()
+
+      linkTitle.ownText() mustBe "Next"
+      linkTitle.text() mustBe "Next page"
+      linkTitle.select(".govuk-visually-hidden").text() mustBe "page"
     }
 
     "must render empty pagination when no items provided" in new Setup {
